@@ -1863,11 +1863,39 @@ function startFps(net) {
     } catch (e) { toast("WebGL desteklenmiyor!"); return { onRelay() {}, onRoomState() {}, destroy() {} }; }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.25 : 1.5));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
-    if (THREE.ACESFilmicToneMapping !== undefined) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.06; }
+    if (THREE.ACESFilmicToneMapping !== undefined) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; }
 
     const scene = new THREE.Scene();
+    // Squad tarzı prosedürel HDR gökyüzü/güneş yansıma haritası (silah çeliği, dürbün camı ve bıçaklarda gerçek yansıma)
+    try {
+        const envCv = document.createElement("canvas"); envCv.width = 256; envCv.height = 128;
+        const ec = envCv.getContext("2d");
+        const grd = ec.createLinearGradient(0, 0, 0, 128);
+        grd.addColorStop(0.0, "#1d4e89");
+        grd.addColorStop(0.38, "#6fa8dc");
+        grd.addColorStop(0.50, "#f5d7a1");
+        grd.addColorStop(0.56, "#9c8265");
+        grd.addColorStop(1.0, "#3d3328");
+        ec.fillStyle = grd; ec.fillRect(0, 0, 256, 128);
+        const sunG = ec.createRadialGradient(185, 36, 2, 185, 36, 26);
+        sunG.addColorStop(0, "rgba(255,250,235,1)");
+        sunG.addColorStop(0.35, "rgba(255,220,150,0.7)");
+        sunG.addColorStop(1, "rgba(255,200,120,0)");
+        ec.fillStyle = sunG; ec.fillRect(150, 5, 70, 65);
+        const envTex = new THREE.CanvasTexture(envCv);
+        envTex.mapping = THREE.EquirectangularReflectionMapping;
+        if (THREE.sRGBEncoding !== undefined) envTex.encoding = THREE.sRGBEncoding;
+        if (THREE.PMREMGenerator) {
+            const pmrem = new THREE.PMREMGenerator(renderer);
+            pmrem.compileEquirectangularShader();
+            scene.environment = pmrem.fromEquirectangular(envTex).texture;
+            envTex.dispose(); pmrem.dispose();
+        } else {
+            scene.environment = envTex;
+        }
+    } catch (e) {}
     const camera = new THREE.PerspectiveCamera(75, 1, 0.08, 260);
     camera.rotation.order = "YXZ";
     scene.add(camera);
@@ -2130,13 +2158,24 @@ function startFps(net) {
         const sun = new THREE.DirectionalLight(def.sunC, def.sunI);
         sun.position.set(def.sunP[0], def.sunP[1], def.sunP[2]);
         sun.castShadow = true;
-        sun.shadow.mapSize.set(1024, 1024);
-        const shR = mapSz * 0.58;
+        sun.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+        const shR = mapSz * 0.62;
         sun.shadow.camera.left = -shR; sun.shadow.camera.right = shR;
         sun.shadow.camera.top = shR; sun.shadow.camera.bottom = -shR;
-        sun.shadow.camera.near = 1; sun.shadow.camera.far = 180;
-        sun.shadow.bias = -0.0005;
+        sun.shadow.camera.near = 1; sun.shadow.camera.far = 210;
+        sun.shadow.bias = -0.0004;
         mapGroup.add(sun);
+        // Sıcak atmosferik ters dolgu ışığı + Squad puslu derinlik sisi + gökyüzünde güneş halesi
+        const rimLight = new THREE.DirectionalLight(0x8bb8e8, 0.34);
+        rimLight.position.set(-def.sunP[0] * 0.8, 22, -def.sunP[2] * 0.8);
+        mapGroup.add(rimLight);
+        scene.fog = new THREE.FogExp2(def.sky || 0xcfdbe8, 0.0052);
+        const sunDisc = new THREE.Mesh(
+            new THREE.SphereGeometry(5.5, 16, 12),
+            new THREE.MeshBasicMaterial({ color: 0xfff3cf, fog: false })
+        );
+        sunDisc.position.set(def.sunP[0] * 2.2, def.sunP[1] * 2.2, def.sunP[2] * 2.2);
+        mapGroup.add(sunDisc);
     }
 
     // ---------- HAZIR 3D KARAKTER ASSETİ (Soldier.glb + Animasyonlar) + YÜKSELTİLMİŞ YEDEK ----------
@@ -2446,15 +2485,104 @@ function startFps(net) {
         line.frustumCulled = false; scene.add(line);
         tracerPool.push({ line, life: 0 });
     }
+    // ---- SQUAD BALİSTİK EFEKT SİSTEMİ (3D Mermi İzi, Barut Dumanı, Pirinç Kovan, Mermi Deliği, Yıldız Namlu Ateşi) ----
+    const _upVec = new THREE.Vector3(0, 1, 0);
+    // 3D yüksek hızlı parlayan balistik mermi izi havuzu
+    const bulletGeo = new THREE.CylinderGeometry(0.011, 0.004, 1.0, 6);
+    const bulletStreakPool = [];
+    for (let i = 0; i < 16; i++) {
+        const m = new THREE.Mesh(bulletGeo, new THREE.MeshBasicMaterial({ color: 0xffe49e, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+        m.visible = false; m.frustumCulled = false; scene.add(m);
+        bulletStreakPool.push({ m, start: new THREE.Vector3(), dir: new THREE.Vector3(), dist: 0, prog: 0, life: 0 });
+    }
     function spawnTracer(a, b2) {
+        // 1) İnce süpersonik hava/duman çizgisi
         const t = tracerPool.find((x) => x.life <= 0) || tracerPool[0];
         t.line.geometry.setFromPoints([a, b2]);
-        t.line.material.opacity = 0.88; t.life = 0.085;
+        t.line.material.color.setHex(0xd6dce5);
+        t.line.material.opacity = 0.28; t.life = 0.16;
+        // 2) Gerçek 3D hızlı uçan sıcak balistik iz (230 m/s)
+        const bs = bulletStreakPool.find((x) => x.life <= 0) || bulletStreakPool[0];
+        bs.start.copy(a);
+        bs.dir.copy(b2).sub(a);
+        bs.dist = bs.dir.length();
+        if (bs.dist > 0.2) {
+            bs.dir.divideScalar(bs.dist);
+            bs.prog = 0;
+            bs.life = Math.min(0.24, Math.max(0.045, bs.dist / 230));
+            const segLen = Math.min(3.4, Math.max(0.65, bs.dist * 0.22));
+            bs.m.scale.set(1, segLen, 1);
+            bs.m.quaternion.setFromUnitVectors(_upVec, bs.dir);
+            bs.m.position.copy(a).addScaledVector(bs.dir, segLen * 0.5);
+            bs.m.material.opacity = 0.95;
+            bs.m.visible = true;
+        }
     }
+
+    // Yumuşak radyal barut dumanı dokusu (namlu barut dumanı + duvar vuruş tozu)
+    const smokeTex = (() => {
+        const cv = document.createElement("canvas"); cv.width = 96; cv.height = 96;
+        const c = cv.getContext("2d");
+        const g = c.createRadialGradient(48, 48, 4, 48, 48, 46);
+        g.addColorStop(0.0, "rgba(235,232,226,0.72)");
+        g.addColorStop(0.45, "rgba(185,182,176,0.34)");
+        g.addColorStop(1.0, "rgba(140,138,134,0)");
+        c.fillStyle = g; c.fillRect(0, 0, 96, 96);
+        return new THREE.CanvasTexture(cv);
+    })();
+    const smokePool = [];
+    for (let i = 0; i < 64; i++) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: 0xdad7d0, transparent: true, opacity: 0, depthWrite: false }));
+        sp.visible = false; scene.add(sp);
+        smokePool.push({ sp, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1, s0: 0.2, s1: 1.2, op0: 0.5 });
+    }
+    function spawnSmoke(pos, vx, vy, vz, s0, s1, op0, life, tint) {
+        const s = smokePool.find((x) => x.life <= 0) || smokePool[0];
+        s.sp.position.copy(pos);
+        s.sp.material.color.setHex(tint || 0xdad7d0);
+        s.sp.material.opacity = op0;
+        s.sp.scale.setScalar(s0);
+        s.sp.visible = true;
+        s.vx = vx; s.vy = vy; s.vz = vz;
+        s.s0 = s0; s.s1 = s1; s.op0 = op0;
+        s.life = life; s.maxLife = life;
+    }
+
+    // Fırlayan 3D dönen pirinç kovan havuzu (XM1014 için kırmızı fişek)
+    const shellGeo = new THREE.CylinderGeometry(0.007, 0.007, 0.032, 6);
+    const shellMatBrass = new THREE.MeshStandardMaterial({ color: 0xd4a437, roughness: 0.28, metalness: 0.90 });
+    const shellMatRed = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.45, metalness: 0.25 });
+    const shellPool = [];
+    for (let i = 0; i < 24; i++) {
+        const m = new THREE.Mesh(shellGeo, shellMatBrass);
+        m.visible = false; scene.add(m);
+        shellPool.push({ m, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, life: 0 });
+    }
+    function spawnShell(isShotgun) {
+        const sh = shellPool.find((x) => x.life <= 0) || shellPool[0];
+        const origin = new THREE.Vector3(0.24, -0.14, -0.42).applyMatrix4(camera.matrixWorld);
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+        sh.m.material = isShotgun ? shellMatRed : shellMatBrass;
+        sh.m.scale.setScalar(isShotgun ? 1.45 : 1.0);
+        sh.m.position.copy(origin);
+        sh.m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+        sh.m.visible = true;
+        const spdR = 1.6 + Math.random() * 1.1;
+        const spdU = 1.1 + Math.random() * 0.8;
+        sh.vx = right.x * spdR + up.x * spdU - fwd.x * 0.35 + self.vx * 0.4;
+        sh.vy = right.y * spdR + up.y * spdU - fwd.y * 0.35 + self.vy * 0.2;
+        sh.vz = right.z * spdR + up.z * spdU - fwd.z * 0.35 + self.vz * 0.4;
+        sh.rx = (Math.random() - 0.5) * 28;
+        sh.ry = (Math.random() - 0.5) * 28;
+        sh.life = 1.25;
+    }
+
     const sparkPool = [];
-    const sparkGeo = new THREE.BoxGeometry(0.05, 0.05, 0.05);
-    for (let i = 0; i < 56; i++) {
-        const m = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: 0xffb055, transparent: true, opacity: 0 }));
+    const sparkGeo = new THREE.BoxGeometry(0.035, 0.035, 0.075);
+    for (let i = 0; i < 64; i++) {
+        const m = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: 0xffb85c, transparent: true, opacity: 0 }));
         m.visible = false; scene.add(m);
         sparkPool.push({ m, vx: 0, vy: 0, vz: 0, life: 0 });
     }
@@ -2464,40 +2592,86 @@ function startFps(net) {
             if (s.life > 0) continue;
             s.m.material.color.setHex(color); s.m.position.copy(pos);
             s.m.visible = true; s.m.material.opacity = 1;
-            s.m.scale.setScalar(0.65 + Math.random() * 0.75);
-            s.vx = (Math.random() - 0.5) * 4.8; s.vy = Math.random() * 4.2; s.vz = (Math.random() - 0.5) * 4.8;
-            s.life = 0.28 + Math.random() * 0.16;
+            s.m.scale.setScalar(0.55 + Math.random() * 0.75);
+            s.vx = (Math.random() - 0.5) * 5.8; s.vy = 1.0 + Math.random() * 4.5; s.vz = (Math.random() - 0.5) * 5.8;
+            s.life = 0.26 + Math.random() * 0.18;
             if (++c >= n) break;
         }
     }
-    // Duvar mermi delikleri havuzu
+    // Yanık kraterli gerçekçi duvar mermi delikleri
+    const holeTex = (() => {
+        const cv = document.createElement("canvas"); cv.width = 64; cv.height = 64;
+        const c = cv.getContext("2d");
+        const g = c.createRadialGradient(32, 32, 3, 32, 32, 28);
+        g.addColorStop(0.0, "rgba(8,8,10,0.96)");
+        g.addColorStop(0.35, "rgba(22,20,18,0.88)");
+        g.addColorStop(0.65, "rgba(75,70,62,0.45)");
+        g.addColorStop(1.0, "rgba(75,70,62,0)");
+        c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(cv);
+    })();
     const decalPool = [];
-    const decalGeo = new THREE.BoxGeometry(0.07, 0.07, 0.07);
-    const decalMat = new THREE.MeshBasicMaterial({ color: 0x111318 });
+    const decalMat = new THREE.SpriteMaterial({ map: holeTex, transparent: true, depthWrite: false });
     let decalCursor = 0;
-    for (let i = 0; i < 36; i++) {
-        const m = new THREE.Mesh(decalGeo, decalMat);
+    for (let i = 0; i < 48; i++) {
+        const m = new THREE.Sprite(decalMat);
+        m.scale.setScalar(0.14);
         m.visible = false; scene.add(m);
         decalPool.push(m);
     }
     function spawnBulletHole(pos) {
         const m = decalPool[decalCursor++ % decalPool.length];
-        m.position.copy(pos); m.visible = true;
+        m.position.copy(pos); m.scale.setScalar(0.12 + Math.random() * 0.05); m.visible = true;
     }
     const flashLights = [];
-    for (let i = 0; i < 3; i++) {
-        const li = new THREE.PointLight(0xffc36b, 0, 11, 2);
+    for (let i = 0; i < 4; i++) {
+        const li = new THREE.PointLight(0xffb85c, 0, 14, 2);
         scene.add(li); flashLights.push({ li, life: 0 });
     }
     function remoteFlash(pos) {
         const f = flashLights.find((x) => x.life <= 0) || flashLights[0];
-        f.li.position.copy(pos); f.li.intensity = 2.4; f.life = 0.08;
+        f.li.position.copy(pos); f.li.intensity = 3.2; f.life = 0.085;
+        spawnSmoke(pos, (Math.random() - 0.5) * 0.6, 0.7 + Math.random() * 0.5, (Math.random() - 0.5) * 0.6, 0.25, 1.35, 0.42, 0.75, 0xcac6be);
     }
     function updateFx(dt) {
-        for (const t of tracerPool) if (t.life > 0) { t.life -= dt; t.line.material.opacity = Math.max(0, t.life / 0.085) * 0.88; }
+        for (const t of tracerPool) if (t.life > 0) { t.life -= dt; t.line.material.opacity = Math.max(0, t.life / 0.16) * 0.28; }
+        for (const bs of bulletStreakPool) {
+            if (bs.life > 0) {
+                bs.life -= dt;
+                bs.prog += dt * 230;
+                bs.m.position.copy(bs.start).addScaledVector(bs.dir, Math.min(bs.dist, bs.prog));
+                bs.m.material.opacity = clamp(bs.life * 14, 0, 0.95);
+                if (bs.life <= 0 || bs.prog >= bs.dist) { bs.life = 0; bs.m.visible = false; }
+            }
+        }
+        for (const s of smokePool) {
+            if (s.life > 0) {
+                s.life -= dt;
+                const u = 1 - Math.max(0, s.life / s.maxLife);
+                s.sp.position.x += s.vx * dt; s.sp.position.y += s.vy * dt; s.sp.position.z += s.vz * dt;
+                s.vx *= Math.max(0, 1 - dt * 1.8); s.vz *= Math.max(0, 1 - dt * 1.8);
+                s.sp.scale.setScalar(s.s0 + (s.s1 - s.s0) * Math.sqrt(u));
+                s.sp.material.opacity = s.op0 * (1 - u) * (1 - u * 0.4);
+                if (s.life <= 0) s.sp.visible = false;
+            }
+        }
+        for (const sh of shellPool) {
+            if (sh.life > 0) {
+                sh.life -= dt;
+                sh.vy -= 16 * dt;
+                sh.m.position.x += sh.vx * dt; sh.m.position.y += sh.vy * dt; sh.m.position.z += sh.vz * dt;
+                sh.m.rotation.x += sh.rx * dt; sh.m.rotation.y += sh.ry * dt;
+                if (sh.m.position.y < self.py + 0.03) {
+                    sh.m.position.y = self.py + 0.03;
+                    sh.vy = Math.abs(sh.vy) * 0.35; sh.vx *= 0.65; sh.vz *= 0.65;
+                    sh.rx *= 0.5; sh.ry *= 0.5;
+                }
+                if (sh.life <= 0) sh.m.visible = false;
+            }
+        }
         for (const s of sparkPool) {
             if (s.life > 0) {
-                s.life -= dt; s.vy -= 14 * dt;
+                s.life -= dt; s.vy -= 15 * dt;
                 s.m.position.x += s.vx * dt; s.m.position.y += s.vy * dt; s.m.position.z += s.vz * dt;
                 s.m.material.opacity = Math.max(0, s.life / 0.42);
                 if (s.life <= 0) s.m.visible = false;
@@ -2510,12 +2684,35 @@ function startFps(net) {
     const vm = new THREE.Group();
     camera.add(vm);
     let vmGun = null, vmKnifeParts = null, vmArms = null, vmCurSpec = null;
+    // Gerçekçi çok kollu yıldız namlu alevi dokusu
+    const muzzleTex = (() => {
+        const cv = document.createElement("canvas"); cv.width = 128; cv.height = 128;
+        const c = cv.getContext("2d");
+        c.translate(64, 64);
+        const core = c.createRadialGradient(0, 0, 2, 0, 0, 52);
+        core.addColorStop(0.0, "rgba(255,255,245,1)");
+        core.addColorStop(0.25, "rgba(255,215,120,0.92)");
+        core.addColorStop(0.55, "rgba(255,130,30,0.42)");
+        core.addColorStop(1.0, "rgba(255,80,0,0)");
+        c.fillStyle = core; c.fillRect(-64, -64, 128, 128);
+        for (let i = 0; i < 6; i++) {
+            c.save(); c.rotate((i * Math.PI) / 3 + 0.2);
+            const g = c.createLinearGradient(0, 0, 58, 0);
+            g.addColorStop(0, "rgba(255,245,200,0.95)");
+            g.addColorStop(0.5, "rgba(255,165,50,0.55)");
+            g.addColorStop(1, "rgba(255,90,0,0)");
+            c.fillStyle = g;
+            c.beginPath(); c.moveTo(0, -6); c.lineTo(58, 0); c.lineTo(0, 6); c.closePath(); c.fill();
+            c.restore();
+        }
+        return new THREE.CanvasTexture(cv);
+    })();
     const muzzle = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.24, 0.24),
-        new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+        new THREE.PlaneGeometry(0.32, 0.32),
+        new THREE.MeshBasicMaterial({ map: muzzleTex, color: 0xffe4a8, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
     );
     vm.add(muzzle);
-    const muzzleLight = new THREE.PointLight(0xffc36b, 0, 12, 2);
+    const muzzleLight = new THREE.PointLight(0xffb85c, 0, 16, 2);
     camera.add(muzzleLight);
     muzzleLight.position.set(0.2, -0.1, -0.9);
 
@@ -3790,14 +3987,82 @@ function startFps(net) {
         const burstErr = Math.max(0, self.burst - 1) * (w.id === "ak47" ? 0.0024 : 0.0018);
         return Math.max(0.0002, (base + moveErr + airErr + burstErr) * crouchMul);
     }
+    // ---- GERÇEKÇİ ÇOK KATMANLI BALİSTİK SİLAH SES MOTORU (44.1kHz Akustik Sentez + Dış Mekan Yankısı + Mesafe Filtresi) ----
+    const _gunSfxBufs = {};
+    function _buildGunAudioBuf(a, id) {
+        const sr = a.sampleRate || 44100;
+        const specs = {
+            ak47:   { dur: 0.90, crack: 1.0,  punchHz: 128, punchEnd: 42,  barkHz: 780,  tail: 0.36, mechHz: 2650, gain: 1.00 },
+            m4a1s:  { dur: 0.42, crack: 0.55, punchHz: 190, punchEnd: 85,  barkHz: 2400, tail: 0.14, mechHz: 3900, gain: 0.62, supp: true },
+            awp:    { dur: 1.45, crack: 1.25, punchHz: 78,  punchEnd: 24,  barkHz: 520,  tail: 0.58, mechHz: 1850, gain: 1.25 },
+            deagle: { dur: 0.58, crack: 0.92, punchHz: 168, punchEnd: 62,  barkHz: 1150, tail: 0.24, mechHz: 3200, gain: 0.88 },
+            mp9:    { dur: 0.38, crack: 0.78, punchHz: 210, punchEnd: 88,  barkHz: 1550, tail: 0.16, mechHz: 3600, gain: 0.76 },
+            xm1014: { dur: 1.05, crack: 1.15, punchHz: 88,  punchEnd: 28,  barkHz: 460,  tail: 0.46, mechHz: 2100, gain: 1.15 },
+        };
+        const sp = specs[id] || specs.ak47;
+        const len = Math.floor(sr * sp.dur);
+        const buf = a.createBuffer(1, len, sr);
+        const ch = buf.getChannelData(0);
+        let lp1 = 0, lp2 = 0, lpTail = 0;
+        const aBark = Math.min(0.95, (2 * Math.PI * sp.barkHz) / sr);
+        const aTail = Math.min(0.85, (2 * Math.PI * (sp.supp ? 1400 : 880)) / sr);
+        // Dust2 / kentsel taş duvar çoklu erken yansıma gecikmeleri (ms)
+        const taps = [Math.floor(sr * 0.031), Math.floor(sr * 0.067), Math.floor(sr * 0.118), Math.floor(sr * 0.185)];
+        for (let n = 0; n < len; n++) {
+            const t = n / sr;
+            const white = Math.random() * 2 - 1;
+            // 1) Süpersonik namlu çatlaması (0-14ms keskin darbe)
+            const crackEnv = Math.exp(-t * (sp.supp ? 240 : 145));
+            const crack = white * crackEnv * sp.crack * 1.45;
+            // 2) Barut patlaması alt-bas göğüs darbesi
+            const fCur = sp.punchEnd + (sp.punchHz - sp.punchEnd) * Math.exp(-t * 48);
+            const punch = Math.sin(2 * Math.PI * fCur * t) * Math.exp(-t * (sp.supp ? 48 : 26)) * (sp.supp ? 0.35 : 0.95);
+            // 3) Orta frekans yanma patlaması (band-shaped)
+            lp1 += aBark * (white - lp1);
+            const barkEnv = Math.exp(-t * (sp.supp ? 55 : 22));
+            const bark = (white - lp1 * 0.35) * barkEnv * (sp.supp ? 0.45 : 0.90);
+            // 4) Mekanik sürgü / iğne şaklaması (12-45ms)
+            const mech = (t > 0.012 && t < 0.065)
+                ? Math.sin(2 * Math.PI * sp.mechHz * t) * Math.exp(-(t - 0.012) * 95) * (sp.supp ? 0.38 : 0.22)
+                : 0;
+            // 5) Açık alan / taş duvar yankı kuyruğu
+            lp2 += aTail * (white - lp2);
+            lpTail += 0.04 * (lp2 - lpTail);
+            const tailEnv = Math.exp(-t * (sp.supp ? 14 : (id === "awp" ? 3.2 : 5.4))) * Math.min(1, t * 45);
+            let s = (crack + punch + bark + mech) * 0.85 + lpTail * tailEnv * sp.tail * 1.4;
+            // Çoklu duvar yansıması ekle
+            for (let k = 0; k < taps.length; k++) {
+                const idx = n - taps[k];
+                if (idx >= 0) s += ch[idx] * (0.18 / (k + 1));
+            }
+            // Analog soft-clip doygunluğu (gerçek mikrofon kompresyonu)
+            ch[n] = Math.tanh(s * 1.85 * sp.gain) * 0.88;
+        }
+        return buf;
+    }
     function sfxShot(i, v) {
+        const a = actx(); if (!a) return;
         const w = FPS_WEAPONS[i] || FPS_WEAPONS[0];
-        if (w.id === "awp") { noiseBurst(0.32, 0.42 * v, 1500); tone(82, 0.32, "sawtooth", 0.17 * v, 34); }
-        else if (w.id === "xm1014") { noiseBurst(0.22, 0.36 * v, 1100); tone(75, 0.18, "square", 0.16 * v, 40); }
-        else if (w.id === "deagle") { noiseBurst(0.14, 0.30 * v, 2100); tone(155, 0.12, "sawtooth", 0.13 * v, 65); }
-        else if (w.suppressed) { noiseBurst(0.07, 0.14 * v, 3800); tone(260, 0.06, "triangle", 0.06 * v, 140); }
-        else if (w.id === "mp9") { noiseBurst(0.07, 0.18 * v, 3200); tone(210, 0.06, "square", 0.08 * v, 100); }
-        else { noiseBurst(0.12, 0.28 * v, 2400); tone(135, 0.11, "sawtooth", 0.12 * v, 52); }
+        const key = w.id;
+        try {
+            if (!_gunSfxBufs[key]) _gunSfxBufs[key] = _buildGunAudioBuf(a, key);
+            const src = a.createBufferSource();
+            src.buffer = _gunSfxBufs[key];
+            src.playbackRate.value = 0.96 + Math.random() * 0.08;
+            const g = a.createGain();
+            g.gain.value = clamp((v || 1) * 0.72, 0.03, 0.88);
+            // Uzak atışlarda atmosferik alçak geçiren filtre (Squad mesafe efekti)
+            if (v < 0.85) {
+                const flt = a.createBiquadFilter();
+                flt.type = "lowpass";
+                flt.frequency.value = 700 + v * 3400;
+                src.connect(flt); flt.connect(g);
+            } else {
+                src.connect(g);
+            }
+            g.connect(a.destination);
+            src.start();
+        } catch (e) {}
     }
 
     // ---------- ATEŞ & GERÇEKÇİ ÇOKLU HITBOX (Kafa Küresi + Gövde + Bacak) ----------
@@ -3806,7 +4071,15 @@ function startFps(net) {
         const el = $("fHit");
         el.className = head ? "head" : ""; el.style.opacity = "1";
         clearTimeout(hitTimer); hitTimer = later(() => { el.style.opacity = "0"; }, 140);
-        tone(head ? 1480 : 920, 0.06, "square", 0.08);
+        if (head) {
+            // Gerçekçi kask delme / dink sesi
+            noiseBurst(0.055, 0.16, 4200);
+            tone(1920, 0.085, "triangle", 0.13, 1280);
+        } else {
+            // Kevlar gövde vuruş tok sesi
+            noiseBurst(0.045, 0.12, 1400);
+            tone(240, 0.05, "sine", 0.10, 110);
+        }
     }
     const tmpA = new THREE.Vector3();
     function raySphere(ox, oy, oz, dx, dy, dz, cx, cy, cz, r) {
@@ -3883,15 +4156,42 @@ function startFps(net) {
             net.send({ k: "dmg", amt: dmgAmt, head: isHead }, bestId);
                 anyHit = true; anyHead = anyHead || isHead;
             } else if (bestT < maxT - 0.01) {
-                spawnSparks(new THREE.Vector3(hx, hy, hz), 4, 0xffb055);
-                if (pi === 0) spawnBulletHole(new THREE.Vector3(hx - dir.x * 0.02, hy - dir.y * 0.02, hz - dir.z * 0.02));
+                spawnSparks(new THREE.Vector3(hx, hy, hz), 6, 0xffb85c);
+                if (pi === 0) {
+                    const hitP = new THREE.Vector3(hx - dir.x * 0.025, hy - dir.y * 0.025, hz - dir.z * 0.025);
+                    spawnBulletHole(hitP);
+                    // Duvar/zemin beton-kum toz bulutu
+                    spawnSmoke(hitP, (Math.random() - 0.5) * 0.9, 0.55 + Math.random() * 0.45, (Math.random() - 0.5) * 0.9, 0.22, 1.15, 0.48, 0.65, 0xd8cdb8);
+                }
             }
         }
         sfxShot(wi, 1);
         net.send({ k: "shot", x: r2(self.x), y: r2(self.py + 1.55), z: r2(self.z), wi });
+        // Namlu barut dumanı + pirinç kovan + kamera darbe sarsıntısı (Squad hissi)
+        if (!w.melee) {
+            spawnShell(w.id === "xm1014");
+            self.camShake = Math.min(1.0, (self.camShake || 0) + (w.id === "awp" ? 0.85 : w.id === "xm1014" ? 0.75 : 0.34));
+            const mPos = new THREE.Vector3();
+            if (muzzle) muzzle.getWorldPosition(mPos);
+            else camera.getWorldPosition(mPos);
+            for (let si = 0; si < (w.suppressed ? 1 : 2); si++) {
+                spawnSmoke(
+                    mPos,
+                    fwd.x * (0.9 + Math.random() * 0.8) + (Math.random() - 0.5) * 0.45,
+                    0.45 + Math.random() * 0.55,
+                    fwd.z * (0.9 + Math.random() * 0.8) + (Math.random() - 0.5) * 0.45,
+                    0.12, w.id === "awp" ? 1.10 : 0.72,
+                    w.suppressed ? 0.22 : 0.44,
+                    0.55 + Math.random() * 0.35,
+                    0xdad7d0
+                );
+            }
+        }
         if (muzzle.visible) {
-            muzzle.material.opacity = 1; muzzle.rotation.z = Math.random() * Math.PI;
-            muzzleLight.intensity = 2.6;
+            muzzle.material.opacity = 1;
+            muzzle.rotation.z = Math.random() * Math.PI * 2;
+            muzzle.scale.setScalar(w.id === "awp" ? 1.45 : w.id === "xm1014" ? 1.35 : 0.92 + Math.random() * 0.32);
+            muzzleLight.intensity = w.id === "awp" ? 5.2 : 4.0;
         }
         if (anyHit) hitMarker(anyHead);
     }
@@ -4231,9 +4531,21 @@ function startFps(net) {
                 oo.ch.grp.visible = !!(oo.got && oo.alive && id !== activeSpecId);
             }
         }
+        // Squad tarzı silah darbe kamera sarsıntısı + hafif nişan nefes salınımı
+        self.camShake = Math.max(0, (self.camShake || 0) - 0.055);
+        const shAmt = (self.camShake || 0) * (self.camShake || 0) * 0.014;
+        const shX = (Math.random() - 0.5) * shAmt;
+        const shY = (Math.random() - 0.5) * shAmt;
+        const breath = self.adsCur > 0.3 ? Math.sin(performance.now() * 0.0022) * 0.0024 * self.adsCur : 0;
         camera.position.set(cx, cy, cz);
-        camera.rotation.y = ya;
-        camera.rotation.x = clamp(pi, -1.48, 1.48);
+        camera.rotation.y = ya + shX;
+        camera.rotation.x = clamp(pi + shY + breath, -1.48, 1.48);
+        // Silah dönüş eylemsizliği (Squad tarzı akıcı namlu ağırlığı)
+        const dYaw = angDiff(self.yaw, self._prevYaw !== undefined ? self._prevYaw : self.yaw);
+        const dPit = self.pitch - (self._prevPitch !== undefined ? self._prevPitch : self.pitch);
+        self._prevYaw = self.yaw; self._prevPitch = self.pitch;
+        self.swayX = ((self.swayX || 0) + clamp(-dYaw * 0.16, -0.025, 0.025)) * 0.84;
+        self.swayY = ((self.swayY || 0) + clamp(-dPit * 0.14, -0.022, 0.022)) * 0.84;
 
         const w = FPS_WEAPONS[self.cur];
         if (vmGun) {
@@ -4264,9 +4576,10 @@ function startFps(net) {
             }
             const gunKickZ = w.melee ? 0 : self.kick * 0.048;
             const gunKickRx = w.melee ? 0 : self.kick * 0.065;
+            const swayMul = 1 - self.adsCur * 0.65;
             vm.position.set(
-                0.23 + adsX + bobX * 0.55 + sx,
-                -0.22 + adsY + Math.abs(Math.cos(self.bobT * 0.5)) * 0.010 * self.bobAmp - rl * 0.22 - vmDrop + sy,
+                0.23 + adsX + bobX * 0.55 + (self.swayX || 0) * swayMul + sx,
+                -0.22 + adsY + Math.abs(Math.cos(self.bobT * 0.5)) * 0.010 * self.bobAmp + (self.swayY || 0) * swayMul - rl * 0.22 - vmDrop + sy,
                 -0.46 + adsZ + gunKickZ + sz
             );
             let ix = 0, iy = 0, iz = 0;
