@@ -2615,10 +2615,10 @@ function startFps(net) {
                     kPivot.rotation.set(0, 0, 0);
                     const kOrient = new THREE.Group();
                     kOrient.rotation.set(-2.256, 1.0181, 2.8547);
-                    // kSpin tam yuvarlak halka (pRing) merkezinde -> F/çekişte parmak etrafında yatay döner!
+                    // kSpin doğrudan elin/parmakların merkezinde (0,0,0) -> dönerken elden kopup havaya çıkmaz!
                     const kSpin = new THREE.Group();
-                    kSpin.position.set(0, -0.052, -0.090); // pRing - pHandle
-                    knModel.position.set(0, 0.020, 0.235); // -pRing
+                    kSpin.position.set(0, 0, 0);
+                    knModel.position.set(0, -0.032, 0.145); // -pHandle
                     kSpin.add(knModel);
                     kOrient.add(kSpin);
                     kPivot.add(kOrient);
@@ -4298,6 +4298,15 @@ function startFps(net) {
                             rHand.handGrp.position.x -= s * 0.025;
                             rHand.handGrp.rotation.x += Math.sin(tp * Math.PI * 2) * 0.24;
                             rHand.handGrp.rotation.z += Math.sin(tp * Math.PI * 2) * 0.34;
+                        } else if (selectedKnife === "karambit") {
+                            // Karambit ile el/bilek senkronize kırılır ve bıçağı elin içinde çevirir
+                            const turns = self.inspect > 0 ? 2 : 1;
+                            const ph = tp * Math.PI * 2 * turns;
+                            rHand.handGrp.position.y += s * 0.045 + Math.sin(ph) * 0.012;
+                            rHand.handGrp.position.x -= s * 0.035 + Math.cos(ph) * 0.010;
+                            rHand.handGrp.rotation.z += Math.sin(ph) * 0.42;
+                            rHand.handGrp.rotation.y += s * 0.28 + Math.sin(ph) * 0.18;
+                            rHand.handGrp.rotation.x += Math.sin(ph) * 0.16;
                         } else {
                             rHand.handGrp.position.y += s * 0.035;
                             rHand.handGrp.position.x -= s * 0.025;
