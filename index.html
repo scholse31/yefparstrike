@@ -2585,11 +2585,13 @@ function buildCsTacticalArms(spec, team) {
         grp.add(handGrp);
         grp.add(armTube);
 
+        const _zUnit = new THREE.Vector3(0, 0, 1);
         function syncArm() {
             const wristPos = handGrp.position.clone().add(new THREE.Vector3(0, -0.008, 0.042));
-            const dist = Math.max(0.08, wristPos.distanceTo(shoulderPos));
+            const dir = shoulderPos.clone().sub(wristPos);
+            const dist = Math.max(0.08, dir.length());
             armTube.position.copy(wristPos);
-            armTube.lookAt(shoulderPos);
+            armTube.quaternion.setFromUnitVectors(_zUnit, dir.normalize());
             sleeveMesh.scale.set(1, 1, dist);
             sleeveMesh.position.z = dist * 0.5;
         }
@@ -2597,9 +2599,9 @@ function buildCsTacticalArms(spec, team) {
         return { handGrp, armTube, basePos: gripPos.clone(), baseRot: gripRot ? gripRot.slice() : [0, 0, 0], syncArm };
     }
 
-    const rHand = makeHandAndArm(true, new THREE.Vector3(0.30, -0.34, 0.36), spec.rPos, spec.rRot, !!spec.isKnife);
+    const rHand = makeHandAndArm(true, new THREE.Vector3(0.22, -0.28, 0.48), spec.rPos, spec.rRot, !!spec.isKnife);
     const lHand = spec.lPos
-        ? makeHandAndArm(false, new THREE.Vector3(-0.36, -0.34, 0.34), spec.lPos, spec.lRot, false)
+        ? makeHandAndArm(false, new THREE.Vector3(-0.46, -0.28, 0.42), spec.lPos, spec.lRot, false)
         : null;
 
     grp.traverse((o) => { o.castShadow = false; o.frustumCulled = false; });
