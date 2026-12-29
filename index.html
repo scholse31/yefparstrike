@@ -67,15 +67,21 @@ input:focus { outline: none; border-color: #38bdf8; }
 /* FPS harita oylaması + cephanenelik + dürbün */
 #fpsVoteModal { position: fixed; inset: 0; background: rgba(2,6,23,0.94); z-index: 99999; display: none; align-items: center; justify-content: center; padding: 20px; }
 #wMenu { position: fixed; inset: 0; background: rgba(2,6,23,0.92); z-index: 99998; display: none; align-items: center; justify-content: center; padding: 20px; }
-.wBox { width: min(900px, 94vw); background: linear-gradient(135deg,#0f172a,#020617); border: 2px solid #334155; border-radius: 16px; padding: clamp(20px,4vw,36px); box-shadow: 0 25px 60px rgba(0,0,0,0.85); text-align: center; }
-.wGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 8px; }
-.wCard { background: #1e293b; border: 2px solid #475569; border-radius: 12px; padding: 16px 12px; cursor: pointer; transition: 0.15s; }
-.wCard:hover { border-color: #38bdf8; transform: translateY(-2px); }
-.wCard.sel { border-color: #22c55e; background: rgba(34,197,94,0.12); box-shadow: 0 0 0 3px rgba(34,197,94,0.25); }
-.wCard .ico { font-size: 30px; margin-bottom: 6px; }
-.wCard h3 { font-size: 15px; color: #f8fafc; margin-bottom: 6px; }
-.wCard small { display: block; font-size: 12px; color: #94a3b8; line-height: 1.4; margin-bottom: 8px; }
-.wCard .ammo { font-size: 11px; color: #facc15; font-weight: 700; }
+.wBox { width: min(980px, 95vw); background: rgba(11, 20, 30, 0.94); border: 1px solid rgba(255,255,255,0.12); border-top: 3px solid #ff4655; border-radius: 4px; padding: clamp(16px,3vw,28px); box-shadow: 0 28px 70px rgba(0,0,0,0.88); text-align: left; backdrop-filter: blur(8px); }
+.valHead { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 12px; margin-bottom: 16px; }
+.valTitle { font-size: 22px; font-weight: 900; letter-spacing: 3px; color: #ece8e1; text-transform: uppercase; }
+.valTimer { font-size: 13px; font-weight: 800; letter-spacing: 1px; color: #12e3a8; background: rgba(18,227,168,0.12); border: 1px solid rgba(18,227,168,0.35); padding: 5px 12px; border-radius: 2px; }
+.valCols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+@media (max-width: 760px) { .valCols { grid-template-columns: repeat(2, 1fr); } }
+.valColTitle { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #8b978f; text-transform: uppercase; margin-bottom: 8px; padding-left: 2px; }
+.valStack { display: flex; flex-direction: column; gap: 10px; }
+.wCard { background: rgba(24, 38, 52, 0.72); border: 1px solid rgba(255,255,255,0.10); border-radius: 2px; padding: 12px 14px; cursor: pointer; transition: 0.14s; position: relative; }
+.wCard:hover { border-color: #12e3a8; background: rgba(18, 227, 168, 0.10); }
+.wCard.sel { border-color: #ff4655; background: rgba(255, 70, 85, 0.14); box-shadow: inset 3px 0 0 #ff4655; }
+.wCard .wSvg { width: 100%; height: 56px; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+.wCard .wSvg svg { width: 100%; height: 100%; max-width: 170px; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.55)); }
+.wCard h3 { font-size: 13px; font-weight: 800; letter-spacing: 1.2px; color: #ece8e1; text-transform: uppercase; margin: 0; }
+.wCard .ammo { font-size: 10px; color: #94a3b8; font-weight: 700; margin-top: 3px; letter-spacing: 0.5px; }
 #fScope {
     position: absolute; inset: 0; pointer-events: none; display: none; z-index: 12;
     /* Dürbün dışı zifiri siyah + lens içi optik cam yansıması ve karartma halkası */
@@ -1068,11 +1074,22 @@ function getEmbeddedFpsWeaponOnly(rigKey, targetLen) {
 // rGrip: sağ elin kabza/sap koordinatı, lGrip: sol elin kundak/destek koordinatı (bıçaklarda null -> sol kol aşağıda)
 function buildCsTacticalArms(spec, team) {
     const grp = new THREE.Group();
-    const matSleeve = new THREE.MeshStandardMaterial({ color: team === 0 ? 0x1e3a5f : 0x5c1f24, roughness: 0.85, metalness: 0.05 });
-    const matCuff   = new THREE.MeshStandardMaterial({ color: 0x141820, roughness: 0.80, metalness: 0.10 });
-    const matSkin   = new THREE.MeshStandardMaterial({ color: 0xd8a882, roughness: 0.78, metalness: 0.02 });
-    const matGlove  = new THREE.MeshStandardMaterial({ color: 0x242a34, roughness: 0.72, metalness: 0.18 });
-    const matKnuck  = new THREE.MeshStandardMaterial({ color: 0x12151c, roughness: 0.50, metalness: 0.45 });
+    const kTex = window._karakterTexMap || {};
+    const sleeveTex = team === 0 ? (kTex["sleeves"] || kTex["mp_eastern_lerch_shirt_velcro"] || null) : (kTex["top_boss_shturman"] || kTex["sleeves"] || null);
+    const gloveTex = kTex["sp_opforce_shadow_company_gloves_b"] || kTex["fp_hand_base"] || null;
+    const matSleeve = new THREE.MeshStandardMaterial({
+        map: sleeveTex,
+        color: sleeveTex ? (team === 0 ? 0xcad9ec : 0xdfb8b4) : (team === 0 ? 0x1e3a5f : 0x5c1f24),
+        roughness: 0.82, metalness: 0.08
+    });
+    const matCuff   = new THREE.MeshStandardMaterial({ color: 0x141820, roughness: 0.78, metalness: 0.14 });
+    const matSkin   = new THREE.MeshStandardMaterial({ color: 0xd8a882, roughness: 0.76, metalness: 0.02 });
+    const matGlove  = new THREE.MeshStandardMaterial({
+        map: gloveTex,
+        color: gloveTex ? 0xe5e7eb : 0x242a34,
+        roughness: 0.68, metalness: 0.22
+    });
+    const matKnuck  = new THREE.MeshStandardMaterial({ color: 0x151922, roughness: 0.44, metalness: 0.55 });
 
     function makeHandAndArm(isRight, shoulderPos, gripPos, gripRot, isFist, isKarambit) {
         const handGrp = new THREE.Group();
@@ -1610,7 +1627,7 @@ const FPS_WEAPONS = [
         id: "ak47", name: "AK-47", icon: "🔫", dmg: 36, head: 144, legMul: 0.75,
         rate: 100, mag: 30, reload: 2.4, auto: true,
         firstSpread: 0.0012, moveSpread: 0.055, airSpread: 0.095,
-        recoilPitch: 0.017, recoilYaw: 0.008, moveSpeed: 5.00,
+        recoilPitch: 0.017, recoilYaw: 0.008, moveSpeed: 4.65,
         spray: [
             [0.8, 0.0], [1.4, 0.1], [1.9, -0.15], [2.2, 0.2], [2.0, -0.3],
             [1.7, 0.45], [1.3, 0.85], [0.9, 1.15], [0.5, 1.35], [0.3, 1.1],
@@ -1623,7 +1640,7 @@ const FPS_WEAPONS = [
         id: "deagle", name: "Glock-19", icon: "🔫", dmg: 38, head: 135, legMul: 0.75,
         rate: 265, mag: 7, reload: 2.1, auto: false,
         firstSpread: 0.0010, moveSpread: 0.048, airSpread: 0.09,
-        recoilPitch: 0.042, recoilYaw: 0.005, moveSpeed: 5.25,
+        recoilPitch: 0.042, recoilYaw: 0.005, moveSpeed: 4.88,
         spray: [[2.4, 0.0], [2.6, 0.3], [2.5, -0.4], [2.2, 0.35]],
         pellets: 1, zoom: 64, len: 0.32, desc: ".50 AE • Tek mermi HS • Sabit tabanca (Slot 2)"
     },
@@ -1631,7 +1648,7 @@ const FPS_WEAPONS = [
         id: "awp", name: "AWP", icon: "🎯", dmg: 115, head: 260, legMul: 0.74,
         rate: 1450, mag: 5, reload: 3.3, auto: false,
         firstSpread: 0.0002, hipSpread: 0.042, moveSpread: 0.085, airSpread: 0.14,
-        recoilPitch: 0.068, recoilYaw: 0.004, moveSpeed: 4.45,
+        recoilPitch: 0.068, recoilYaw: 0.004, moveSpeed: 4.15,
         spray: [[4.0, 0.0]],
         pellets: 1, zoom: 20, len: 1.05, scope: true, desc: ".338 Lapua • Gövdeye tek atış • Sağ tık 8x dürbün"
     },
@@ -1639,7 +1656,7 @@ const FPS_WEAPONS = [
         id: "m4a1s", name: "M4A1-S", icon: "🔫", dmg: 31, head: 102, legMul: 0.75,
         rate: 92, mag: 25, reload: 2.2, auto: true, suppressed: true,
         firstSpread: 0.0009, moveSpread: 0.042, airSpread: 0.085,
-        recoilPitch: 0.012, recoilYaw: 0.005, moveSpeed: 5.08,
+        recoilPitch: 0.012, recoilYaw: 0.005, moveSpeed: 4.72,
         spray: [
             [0.6, 0.0], [1.0, 0.05], [1.3, -0.08], [1.4, 0.1], [1.2, -0.15],
             [0.9, 0.35], [0.6, 0.65], [0.35, 0.85], [0.2, 0.75], [0.15, 0.3],
@@ -1651,7 +1668,7 @@ const FPS_WEAPONS = [
         id: "mp9", name: "MP9", icon: "⚡", dmg: 23, head: 68, legMul: 0.75,
         rate: 72, mag: 30, reload: 1.9, auto: true,
         firstSpread: 0.0035, moveSpread: 0.022, airSpread: 0.055,
-        recoilPitch: 0.009, recoilYaw: 0.007, moveSpeed: 5.40,
+        recoilPitch: 0.009, recoilYaw: 0.007, moveSpeed: 5.00,
         spray: [
             [0.5, 0.1], [0.8, -0.15], [1.0, 0.25], [0.9, -0.35], [0.7, 0.45],
             [0.5, 0.6], [0.3, -0.6], [0.25, -0.7], [0.2, 0.55], [0.2, 0.4],
@@ -1662,7 +1679,7 @@ const FPS_WEAPONS = [
         id: "xm1014", name: "XM1014", icon: "💥", dmg: 16, head: 34, legMul: 0.75,
         rate: 360, mag: 7, reload: 2.6, auto: true,
         firstSpread: 0.038, moveSpread: 0.025, airSpread: 0.06,
-        recoilPitch: 0.045, recoilYaw: 0.012, moveSpeed: 4.92,
+        recoilPitch: 0.045, recoilYaw: 0.012, moveSpeed: 4.58,
         spray: [[2.5, 0.2], [2.4, -0.25], [2.2, 0.3]],
         pellets: 7, zoom: 66, len: 0.66, desc: "Otomatik Pompalı • 7 saçma • Yakın mesafe canavarı"
     },
@@ -1670,7 +1687,7 @@ const FPS_WEAPONS = [
         id: "knife", name: "Bıçak", icon: "🗡️", dmg: 55, head: 100, legMul: 1.0,
         rate: 430, mag: 0, reload: 0, auto: true,
         firstSpread: 0, moveSpread: 0, airSpread: 0,
-        recoilPitch: 0.015, recoilYaw: 0, moveSpeed: 5.70,
+        recoilPitch: 0.015, recoilYaw: 0, moveSpeed: 5.30,
         spray: [[0, 0]],
         pellets: 1, zoom: 74, len: 0.14, melee: true, desc: "Karambit / Kelebek / Stiletto • En hızlı hareket"
     },
@@ -1919,7 +1936,7 @@ function startFps(net) {
     const myTeam = teamOf[myId] || 0;
     const TEAM_NAMES = ["MAVİ", "KIRMIZI"], TEAM_COL = [0x3b82f6, 0xef4444], TEAM_LIGHT = ["#93c5fd", "#fca5a5"];
     // CS2 / Valorant hareket hızları: koşma YOK, Shift = sessiz yavaş yürüyüş, Ctrl/C = eğilme
-    const MAX_HP = 100, SHIFT_SP = 2.70, CROUCH_SP = 2.25, GRAV = 22.5, JUMP_V = 7.6;
+    const MAX_HP = 100, SHIFT_SP = 2.50, CROUCH_SP = 2.08, GRAV = 22.5, JUMP_V = 7.6;
     const ROUND_TIME = 105, FREEZE_TIME = 8, END_TIME = 4, WIN_ROUNDS = 7, VOTE_TIME = 25;
     const TDM_TIME = 480, TDM_GOAL = 40, TDM_RESPAWN_MS = 2500;
     const KNIFE_IDX = FPS_WEAPONS.length - 1; // 6
@@ -2187,7 +2204,129 @@ function startFps(net) {
         "https://threejs.org/examples/models/gltf/Soldier.glb",
     ];
     let soldierGlbBuf = null, soldierGlbLoading = false;
+    let ctShadowBuf = null, tShturmanBuf = null;
+    window._karakterTexMap = window._karakterTexMap || {};
+
+    function _loadKarakterTexPack() {
+        if (window._karakterTexLoaded || window._karakterTexLoading) return;
+        window._karakterTexLoading = true;
+        fetch("karakter_tex.json")
+            .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then((dict) => {
+                if (destroyed) return;
+                const tl = new THREE.TextureLoader();
+                for (const k in dict) {
+                    const tex = tl.load("data:image/jpeg;base64," + dict[k]);
+                    if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+                    window._karakterTexMap[k.toLowerCase()] = tex;
+                }
+                window._karakterTexLoaded = true;
+                window._karakterTexLoading = false;
+                // Mevcut 1. şahıs el/eldiven dokularını tazele + karakterleri güncelle
+                if (self && FPS_WEAPONS[self.cur]) buildGunModel(FPS_WEAPONS[self.cur]);
+                for (const id in others) attachCustomChar(others[id]);
+            })
+            .catch(() => { window._karakterTexLoading = false; });
+    }
+    function _fetchCustomChars() {
+        _loadKarakterTexPack();
+        fetch("ct_shadow.fbx").then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+            .then((buf) => { if (!destroyed) { ctShadowBuf = buf; for (const id in others) attachCustomChar(others[id]); } })
+            .catch(() => {});
+        fetch("t_shturman.fbx").then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+            .then((buf) => { if (!destroyed) { tShturmanBuf = buf; for (const id in others) attachCustomChar(others[id]); } })
+            .catch(() => {});
+    }
+    function _matchCharTex(matName) {
+        const tm = window._karakterTexMap || {};
+        if (!matName) return null;
+        const n = matName.toLowerCase().replace(/[^a-z0-9_]/g, "");
+        if (tm[n]) return tm[n];
+        for (const k in tm) {
+            if (n.includes(k) || k.includes(n)) return tm[k];
+        }
+        return null;
+    }
+    function attachCustomChar(o) {
+        if (!o || !o.ch || o.ch.customCharAttached || destroyed || !THREE.FBXLoader) return;
+        const buf = (o.team === 0) ? ctShadowBuf : tShturmanBuf;
+        if (!buf) return;
+        try {
+            const raw = new THREE.FBXLoader().parse(buf.slice(0), "");
+            // EFT Shturman içindeki 4 fazla sırt çantası varyantını gizle (tek temiz sırt çantası kalsın)
+            if (o.team === 1) {
+                raw.traverse((obj) => {
+                    if (obj.isMesh && /BP_(Takedown|Load_Baselard|LBT1476A|Paratus)/i.test(obj.name || "")) obj.visible = false;
+                });
+            }
+            raw.updateMatrixWorld(true);
+            const box = new THREE.Box3().setFromObject(raw);
+            const sz = new THREE.Vector3(); box.getSize(sz);
+            const sc = 1.78 / Math.max(sz.y, 1);
+            const root = new THREE.Group();
+            raw.scale.setScalar(sc);
+            raw.position.set(0, -box.min.y * sc, 0);
+            // ValveBiped +Z yönlü -> Math.PI ile -Z (ileri, o.yaw ile uyumlu)
+            root.rotation.y = Math.PI;
+            root.add(raw);
+
+            const teamCol = new THREE.Color(TEAM_COL[o.team]);
+            const mats = [];
+            const vb = { rArms: [], rFores: [], rHands: [], lArms: [], lFores: [], lHands: [], rThighs: [], lThighs: [], rCalves: [], lCalves: [] };
+            raw.traverse((obj) => {
+                if (obj.isBone) {
+                    const bn = obj.name || "";
+                    if (/R_UpperArm$/i.test(bn)) vb.rArms.push(obj);
+                    else if (/R_Forearm$/i.test(bn)) vb.rFores.push(obj);
+                    else if (/R_Hand$/i.test(bn)) vb.rHands.push(obj);
+                    else if (/L_UpperArm$/i.test(bn)) vb.lArms.push(obj);
+                    else if (/L_Forearm$/i.test(bn)) vb.lFores.push(obj);
+                    else if (/L_Hand$/i.test(bn)) vb.lHands.push(obj);
+                    else if (/R_Thigh$/i.test(bn)) vb.rThighs.push(obj);
+                    else if (/L_Thigh$/i.test(bn)) vb.lThighs.push(obj);
+                    else if (/R_Calf$/i.test(bn)) vb.rCalves.push(obj);
+                    else if (/L_Calf$/i.test(bn)) vb.lCalves.push(obj);
+                }
+                if (obj.isMesh && obj.visible) {
+                    obj.castShadow = true; obj.receiveShadow = true;
+                    const arr = Array.isArray(obj.material) ? obj.material : [obj.material];
+                    const nextArr = arr.map((orig) => {
+                        const tex = _matchCharTex(orig && orig.name);
+                        const m = new THREE.MeshStandardMaterial({
+                            map: tex || null,
+                            color: tex ? 0xffffff : (o.team === 0 ? 0x3b4858 : 0x4b463d),
+                            roughness: 0.78, metalness: 0.14,
+                            emissive: teamCol.clone(), emissiveIntensity: 0.08,
+                            skinning: !!obj.isSkinnedMesh,
+                        });
+                        mats.push(m);
+                        return m;
+                    });
+                    obj.material = Array.isArray(obj.material) ? nextArr : nextArr[0];
+                }
+            });
+
+            // Eski Soldier.glb veya yedek modeli gizle, yeni Shadow Company / Shturman karakterini bağla
+            if (o.ch.glbRoot) o.ch.glbRoot.visible = false;
+            o.ch.modelRoot.visible = false;
+            o.ch.grp.add(root);
+            o.ch.customCharAttached = true;
+            o.ch.customRoot = root;
+            o.ch.vbBones = vb;
+            o.ch.glbMats = mats;
+            if (!o.ch.glbHand) {
+                const holder = new THREE.Group();
+                holder.position.set(0.14, 1.22, -0.30);
+                o.ch.grp.add(holder);
+                o.ch.glbHand = holder;
+            }
+            const prevW = o.ch.curW; o.ch.curW = -1;
+            o.ch.setWeapon(prevW);
+        } catch (e) {}
+    }
+
     function fetchSoldierGlb() {
+        _fetchCustomChars();
         if (soldierGlbBuf || soldierGlbLoading || !THREE.GLTFLoader) return;
         soldierGlbLoading = true;
         const tryIdx = (idx) => {
@@ -2198,8 +2337,7 @@ function startFps(net) {
                     if (destroyed) return;
                     soldierGlbBuf = buf;
                     soldierGlbLoading = false;
-                    // Halihazırda sahnede olan tüm uzak oyuncuları hazır 3D animasyonlu askere yükselt
-                    for (const id in others) attachSoldierGlb(others[id]);
+                    for (const id in others) { attachCustomChar(others[id]); if (!others[id].ch.customCharAttached) attachSoldierGlb(others[id]); }
                 })
                 .catch(() => tryIdx(idx + 1));
         };
@@ -2462,7 +2600,8 @@ function startFps(net) {
             crouch: 0, got: false, alive: true, spd: 0, stepT: 0,
         };
         ch.drawLabel(p.name, TEAM_LIGHT[p.team] || "#fff");
-        attachSoldierGlb(o);
+        attachCustomChar(o);
+        if (!o.ch.customCharAttached) attachSoldierGlb(o);
         return o;
     }
 
@@ -3483,32 +3622,57 @@ function startFps(net) {
             if (document.pointerLockElement !== $("fpsCanvas") && !IS_MOBILE && !consoleOpen) $("fpsCanvas").requestPointerLock();
         }
     }
+    const VAL_SVGS = {
+        ak47: '<svg viewBox="0 0 220 70" fill="none"><path d="M16 42L44 33H62L66 24H132L142 29H188V24H194V29H208V34H172V39H142L134 42H122L126 60L114 62L108 42H92L88 55H78L81 42H62L46 47L16 54V42Z" fill="#d4d8df"/><path d="M16 42L44 33H60V46L16 54V42Z" fill="#8f502d"/><path d="M126 30H168V38H126V30Z" fill="#8f502d"/><path d="M110 42L122 42L127 60L115 62L110 42Z" fill="#7c4223"/></svg>',
+        m4a1s: '<svg viewBox="0 0 220 70" fill="none"><path d="M12 39L38 32H62V26H122V30H162V28H212V35H162V38H116L112 58H101L103 38H88L84 52H74L77 38H62L44 43L12 50V39Z" fill="#cbd5e1"/><rect x="162" y="28" width="48" height="7" rx="2" fill="#475569"/><rect x="74" y="22" width="24" height="4" fill="#64748b"/></svg>',
+        awp: '<svg viewBox="0 0 220 70" fill="none"><path d="M8 40L38 34H68V28H124V31H214V36H132V41H104L99 54H88L91 41H64L42 46L8 51V40Z" fill="#526b4a"/><rect x="72" y="18" width="46" height="8" rx="3" fill="#1e293b"/><rect x="124" y="31" width="90" height="5" fill="#cbd5e1"/></svg>',
+        mp9: '<svg viewBox="0 0 220 70" fill="none"><path d="M52 30H148V34H170V39H148V44H126L122 61H111L114 44H90L86 58H75L78 44H62V39H52V30Z" fill="#94a3b8"/><rect x="64" y="27" width="82" height="5" fill="#334155"/></svg>',
+        xm1014: '<svg viewBox="0 0 220 70" fill="none"><path d="M12 41L44 33H68V28H198V34H162V39H122V42H90L85 53H74L78 42H54L12 52V41Z" fill="#94a3b8"/><rect x="118" y="34" width="48" height="6" rx="2" fill="#475569"/></svg>',
+        karambit: '<svg viewBox="0 0 180 70" fill="none"><circle cx="42" cy="40" r="11" stroke="#94a3b8" stroke-width="5"/><path d="M53 38C74 34 94 34 114 26C132 19 148 25 156 44C142 36 128 36 112 43C94 50 74 50 53 45Z" fill="#e11d48"/><path d="M53 38C74 34 92 34 104 30L100 45C86 48 68 48 53 45Z" fill="#1e293b"/></svg>',
+        butterfly: '<svg viewBox="0 0 180 70" fill="none"><path d="M26 24H88V31H26V24ZM26 39H88V46H26V39Z" fill="#334155"/><path d="M90 29L156 35L90 42V29Z" fill="#e2e8f0"/><circle cx="88" cy="28" r="2.5" fill="#facc15"/><circle cx="88" cy="42" r="2.5" fill="#facc15"/></svg>',
+        bayonet: '<svg viewBox="0 0 180 70" fill="none"><rect x="26" y="30" width="44" height="12" rx="3" fill="#334155"/><rect x="70" y="24" width="6" height="24" fill="#94a3b8"/><path d="M76 28H144L160 36L144 42H76V28Z" fill="#cbd5e1"/></svg>',
+    };
     function renderWeaponMenu() {
         if (!wMenu) return;
-        const sub = S.mode === "tdm"
-            ? "Takımlı Ölüm Kalım: İstediğin an silahını ve bıçağını değiştir!"
-            : `Hazırlık Süresi: ${Math.max(0, Math.ceil(S.timeLeft))} sn • Raund başlamadan ekipmanını seç`;
-        const marketIds = [0, 3, 2, 4, 5]; // AK-47, M4A1-S, AWP, MP9, XM1014
+        const badge = S.mode === "tdm" ? "ÖLÜM KALIM • SINIRSIZ" : ("SATIN ALMA: " + Math.max(0, Math.ceil(S.timeLeft)) + " SN");
+        const card = (i) => {
+            const w = FPS_WEAPONS[i];
+            return `<div class="wCard ${self.mk === i ? "sel" : ""}" onclick="fpsPickWeapon(${i})">
+                <div class="wSvg">${VAL_SVGS[w.id] || ""}</div>
+                <h3>${w.name}</h3>
+                <div class="ammo">${w.mag} MERMİ • ${w.dmg}${w.pellets > 1 ? "×" + w.pellets : ""} / ${w.head} HS</div>
+            </div>`;
+        };
+        const knifeCard = (k) => `<div class="wCard ${selectedKnife === k.id ? "sel" : ""}" onclick="fpsPickKnife('${k.id}')">
+            <div class="wSvg">${VAL_SVGS[k.id] || ""}</div>
+            <h3>${k.name}</h3>
+        </div>`;
         wMenu.innerHTML = `<div class="wBox">
-            <div class="routeVoteTitle">🛒 CS2 CEPHANELİK</div>
-            <p class="routeVoteSub">${sub}</p>
-            <div class="wGrid">
-                ${marketIds.map((i) => {
-                    const w = FPS_WEAPONS[i];
-                    return `<div class="wCard ${self.mk === i ? "sel" : ""}" onclick="fpsPickWeapon(${i})">
-                        <div class="ico">${w.icon}</div>
-                        <h3>${w.name}</h3>
-                        <small>${w.desc}</small>
-                        <div class="ammo">Şarjör: ${w.mag} • Gövde: ${w.dmg}${w.pellets > 1 ? "×" + w.pellets : ""} • Kafa: ${w.head}</div>
-                    </div>`;
-                }).join("")}
+            <div class="valHead">
+                <div class="valTitle">CEPHANELİK</div>
+                <div class="valTimer">${badge}</div>
             </div>
-            <div class="sect" style="margin-top:16px;text-align:center">🗡️ BIÇAK SEÇ (Slot 3)</div>
-            <div class="knifePickRow">
-                ${FPS_KNIVES.map((k) => `<button class="knifeChip ${selectedKnife === k.id ? "on" : ""}" onclick="fpsPickKnife('${k.id}')">${k.icon} ${k.name}</button>`).join("")}
+            <div class="valCols">
+                <div>
+                    <div class="valColTitle">HAFİF MAKİNELİ &amp; POMPALI</div>
+                    <div class="valStack">${card(4)}${card(5)}</div>
+                </div>
+                <div>
+                    <div class="valColTitle">TÜFEKLER</div>
+                    <div class="valStack">${card(0)}${card(3)}</div>
+                </div>
+                <div>
+                    <div class="valColTitle">KESKİN NİŞANCI</div>
+                    <div class="valStack">${card(2)}</div>
+                </div>
+                <div>
+                    <div class="valColTitle">BIÇAKLAR</div>
+                    <div class="valStack">${FPS_KNIVES.map(knifeCard).join("")}</div>
+                </div>
             </div>
-            <p style="font-size:11px;color:#94a3b8;margin:6px 0 0">1: Ana Silah • 2: Desert Eagle • 3: Seçili Bıçak • F: Silah/Bıçak İncele • Shift: Sessiz Yürüyüş</p>
-            <button class="btn btn-ghost" style="width:auto;padding:8px 24px;margin-top:10px" onclick="fpsCloseBuy()">Kapat [B]</button>
+            <div style="text-align:right;margin-top:14px;">
+                <button class="btn btn-ghost" style="width:auto;padding:8px 24px;margin:0" onclick="fpsCloseBuy()">KAPAT [B]</button>
+            </div>
         </div>`;
     }
     window.fpsCloseBuy = () => toggleWeaponMenu(false);
@@ -3704,9 +3868,14 @@ function startFps(net) {
     function startReload() {
         const w = FPS_WEAPONS[self.cur];
         if (!self.alive || w.melee || w.mag <= 0 || self.reloadEnd || self.ammo[self.cur] >= w.mag) return;
-        self.reloadEnd = performance.now() + w.reload * 1000;
-        tone(300, 0.08, "square", 0.07);
-        later(() => tone(520, 0.07, "square", 0.06), w.reload * 700);
+        const durMs = w.reload * 1000;
+        self.reloadEnd = performance.now() + durMs;
+        // 1) Şarjör çıkarma şaklaması
+        noiseBurst(0.045, 0.10, 2600); tone(380, 0.05, "triangle", 0.07, 210);
+        // 2) Yeni şarjör oturtma (veya XM1014 fişek basma)
+        later(() => { if (self.reloadEnd) { noiseBurst(0.055, 0.13, 1900); tone(260, 0.06, "triangle", 0.09, 540); } }, durMs * 0.58);
+        // 3) Sürgü / kurma kolu çekme (chk-chk)
+        later(() => { if (self.reloadEnd) { noiseBurst(0.06, 0.14, 3800); tone(760, 0.05, "sawtooth", 0.07, 1180); } }, durMs * 0.84);
     }
     function switchWeapon(i) {
         if (!self.alive || self.cur === i || i < 0 || i >= FPS_WEAPONS.length) return;
@@ -4329,7 +4498,7 @@ function startFps(net) {
         self.crouch = can && (keys.KeyC || keys.ControlLeft);
         self.silentWalk = can && !self.crouch && !!(keys.ShiftLeft || keys.ShiftRight);
         const w = FPS_WEAPONS[self.cur] || FPS_WEAPONS[0];
-        const baseWalk = w.moveSpeed || 5.00;
+        const baseWalk = w.moveSpeed || 4.65;
         const spd = self.crouch ? CROUCH_SP : self.silentWalk ? SHIFT_SP : baseWalk;
 
         let wishX = 0, wishZ = 0;
@@ -4450,7 +4619,50 @@ function startFps(net) {
                 ch.crouchCur += (cT - ch.crouchCur) * Math.min(1, dt * 10);
                 ch.grp.scale.y = ch.crouchCur;
 
-                if (ch.mixer) {
+                if (ch.customCharAttached && ch.vbBones) {
+                    const vb = ch.vbBones;
+                    const moving = o.spd > 0.35;
+                    if (moving) ch.walkT += dt * (4.2 + o.spd * 1.45);
+                    const amp = moving ? clamp(o.spd / 4.4, 0.15, 1.0) : 0;
+                    const sw = Math.sin(ch.walkT) * amp * 0.55;
+                    const kneeR = Math.max(0, -Math.sin(ch.walkT)) * amp * 0.65;
+                    const kneeL = Math.max(0, Math.sin(ch.walkT)) * amp * 0.65;
+                    for (let i = 0; i < vb.rThighs.length; i++) vb.rThighs[i].rotation.z = sw;
+                    for (let i = 0; i < vb.lThighs.length; i++) vb.lThighs[i].rotation.z = -sw;
+                    for (let i = 0; i < vb.rCalves.length; i++) vb.rCalves[i].rotation.z = -kneeR;
+                    for (let i = 0; i < vb.lCalves.length; i++) vb.lCalves[i].rotation.z = -kneeL;
+
+                    const isKn = (o.w === KNIFE_IDX);
+                    const isPis = (o.w === 1);
+                    const bob = moving ? Math.abs(Math.cos(ch.walkT)) * 0.025 * amp : 0;
+                    if (ch.glbHand) ch.glbHand.position.set(isKn ? 0.22 : 0.14, 1.24 + bob, isKn ? -0.32 : -0.30);
+
+                    ch.grp.updateMatrixWorld(true);
+                    const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _vC = new THREE.Vector3();
+                    const _qD = new THREE.Quaternion(), _qP = new THREE.Quaternion(), _qW = new THREE.Quaternion();
+                    const aimList = (bones, children, lx, ly, lz) => {
+                        const n = Math.min(bones.length, children.length);
+                        for (let i = 0; i < n; i++) {
+                            const bone = bones[i], child = children[i];
+                            _vC.set(lx, ly, lz).applyMatrix4(ch.grp.matrixWorld);
+                            bone.updateWorldMatrix(true, false); child.updateWorldMatrix(true, false);
+                            _vA.setFromMatrixPosition(bone.matrixWorld); _vB.setFromMatrixPosition(child.matrixWorld);
+                            const cur = _vB.sub(_vA), want = _vC.sub(_vA);
+                            if (cur.lengthSq() < 1e-6 || want.lengthSq() < 1e-6) continue;
+                            cur.normalize(); want.normalize();
+                            _qD.setFromUnitVectors(cur, want);
+                            bone.parent.getWorldQuaternion(_qP); bone.getWorldQuaternion(_qW);
+                            bone.quaternion.copy(_qP.invert().multiply(_qD).multiply(_qW));
+                            bone.updateWorldMatrix(true, true);
+                        }
+                    };
+                    aimList(vb.rArms,  vb.rFores, 0.28, 1.08 + bob, -0.08);
+                    aimList(vb.rFores, vb.rHands, isKn ? 0.22 : 0.14, 1.23 + bob, isKn ? -0.32 : -0.28);
+                    if (!isKn) {
+                        aimList(vb.lArms,  vb.lFores, -0.22, 1.06 + bob, -0.14);
+                        aimList(vb.lFores, vb.lHands, isPis ? 0.12 : 0.13, 1.23 + bob, isPis ? -0.30 : -0.44);
+                    }
+                } else if (ch.mixer) {
                     const animName = o.spd > 3.2 ? "Run" : (o.spd > 0.45 ? "Walk" : "Idle");
                     fadeSoldierAction(ch, animName);
                     ch.mixer.update(dt * (o.sh ? 0.72 : 1.0));
@@ -4553,7 +4765,13 @@ function startFps(net) {
         const w = FPS_WEAPONS[self.cur];
         if (vmGun) {
             vmDrop = Math.max(0, vmDrop - 0.016);
-            const rl = self.reloadEnd ? Math.sin(clamp(1 - (self.reloadEnd - performance.now()) / (w.reload * 1000), 0, 1) * Math.PI) : 0;
+            const rlRaw = self.reloadEnd ? clamp(1 - (self.reloadEnd - performance.now()) / (w.reload * 1000), 0, 1) : 0;
+            // 4 aşamalı taktik reload: 0..0.22 yan yatır, 0.22..0.62 şarjör değiştir, 0.62..0.82 takma darbesi, 0.82..1.00 sürgü çekme
+            const rl = Math.sin(rlRaw * Math.PI);
+            const rlTiltZ = rlRaw > 0 ? Math.sin(clamp(rlRaw / 0.88, 0, 1) * Math.PI) * (w.id === "deagle" ? 0.52 : 0.42) : 0;
+            const rlTiltX = rlRaw > 0 ? Math.sin(rlRaw * Math.PI) * 0.24 - (rlRaw > 0.62 && rlRaw < 0.76 ? Math.sin(((rlRaw - 0.62) / 0.14) * Math.PI) * 0.16 : 0) : 0;
+            const rlBoltBump = rlRaw > 0.80 ? Math.sin(((rlRaw - 0.80) / 0.20) * Math.PI) * 0.045 : 0;
+            const rlShellPump = (w.id === "xm1014" && rlRaw > 0.15 && rlRaw < 0.85) ? Math.abs(Math.sin(rlRaw * Math.PI * 4)) * 0.035 : 0;
             const adsX = self.adsCur * -0.22, adsY = self.adsCur * 0.055, adsZ = self.adsCur * 0.14;
             let sx = 0, sy = 0, sz = 0, srx = 0, sry = 0, srz = 0;
             if (w.melee && self.slashT > 0) {
@@ -4582,8 +4800,8 @@ function startFps(net) {
             const swayMul = 1 - self.adsCur * 0.65;
             vm.position.set(
                 0.23 + adsX + bobX * 0.55 + (self.swayX || 0) * swayMul + sx,
-                -0.22 + adsY + Math.abs(Math.cos(self.bobT * 0.5)) * 0.010 * self.bobAmp + (self.swayY || 0) * swayMul - rl * 0.22 - vmDrop + sy,
-                -0.46 + adsZ + gunKickZ + sz
+                -0.22 + adsY + Math.abs(Math.cos(self.bobT * 0.5)) * 0.010 * self.bobAmp + (self.swayY || 0) * swayMul - rl * 0.09 + rlShellPump - vmDrop + sy,
+                -0.46 + adsZ + gunKickZ + rlBoltBump + sz
             );
             let ix = 0, iy = 0, iz = 0;
             if (self.inspect > 0) {
@@ -4591,7 +4809,7 @@ function startFps(net) {
                 const ease = Math.sin(t * Math.PI);
                 ix = ease * -0.08; iy = ease * 0.22; iz = ease * 0.20;
             }
-            vm.rotation.set(rl * 0.7 + gunKickRx + ix + srx, self.adsCur * 0.05 + iy + sry, iz + srz);
+            vm.rotation.set(rlTiltX + gunKickRx + ix + srx, self.adsCur * 0.05 + rlTiltZ * 0.32 + iy + sry, rlTiltZ + iz + srz);
 
             // ---- HER SİLAHA ÖZEL EL & KOL ANİMASYONLARI (Şarjör Değiştirme, AWP Sürgü, Bıçak Kesme/Saplama/İnceleme) ----
             if (vmArms && vmCurSpec) {
@@ -4671,12 +4889,34 @@ function startFps(net) {
                 if (lHand) {
                     lHand.handGrp.position.copy(lHand.basePos);
                     lHand.handGrp.rotation.set(lHand.baseRot[0], lHand.baseRot[1], lHand.baseRot[2]);
-                    if (rlProg > 0 && vmCurSpec.magPos) {
-                        // 0..0.45 şarjöre in & çıkar, 0.45..0.80 geri tak, 0.80..1.0 kundağa dön
-                        const mPhase = Math.sin(rlProg * Math.PI);
-                        lHand.handGrp.position.lerp(vmCurSpec.magPos, mPhase);
-                        lHand.handGrp.position.y -= Math.sin(clamp((rlProg - 0.25) / 0.45, 0, 1) * Math.PI) * 0.12;
-                        lHand.handGrp.rotation.z += mPhase * 0.35;
+                    if (rlProg > 0) {
+                        const mp = vmCurSpec.magPos || new THREE.Vector3(-0.02, -0.14, -0.18);
+                        if (w.id === "xm1014") {
+                            // Pompalı fişek basma: sol el 3 kez fişek yuvasına iner-çıkar
+                            const pump = Math.abs(Math.sin(rlProg * Math.PI * 3));
+                            lHand.handGrp.position.lerp(mp, pump * 0.9);
+                            lHand.handGrp.position.y -= (1 - pump) * 0.12;
+                        } else if (rlProg < 0.56) {
+                            // Şarjörü tut ve aşağı çek
+                            const pOut = clamp(rlProg / 0.25, 0, 1);
+                            const pDrop = clamp((rlProg - 0.22) / 0.34, 0, 1);
+                            lHand.handGrp.position.lerp(mp, pOut);
+                            lHand.handGrp.position.y -= Math.sin(pDrop * Math.PI * 0.5) * 0.20;
+                            lHand.handGrp.rotation.z += pOut * 0.42;
+                        } else if (rlProg < 0.80) {
+                            // Taze şarjörü aşağıdan şak diye yerine oturt
+                            const pIn = clamp((rlProg - 0.56) / 0.22, 0, 1);
+                            lHand.handGrp.position.lerp(mp, 1);
+                            lHand.handGrp.position.y -= (1 - pIn) * 0.20;
+                            lHand.handGrp.rotation.z += (1 - pIn * 0.3) * 0.42;
+                        } else {
+                            // Kurma kolu / sürgü çekme ve kundağa dönüş
+                            const pRack = clamp((rlProg - 0.80) / 0.20, 0, 1);
+                            const rackZ = Math.sin(pRack * Math.PI) * 0.085;
+                            lHand.handGrp.position.lerp(mp, (1 - pRack) * 0.6);
+                            lHand.handGrp.position.z += rackZ;
+                            lHand.handGrp.position.y += Math.sin(pRack * Math.PI) * 0.04;
+                        }
                     }
                     lHand.syncArm();
                 }
