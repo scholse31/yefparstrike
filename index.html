@@ -2168,16 +2168,18 @@ function startFps(net) {
     // 3. şahıs elde tutulan CS silah modeli (diğer oyuncuların elinde ne olduğu belli olsun)
     function buildThirdPersonWeapon(wIdx) {
         const w0 = FPS_WEAPONS[wIdx] || FPS_WEAPONS[0];
-        const tpLens = { knife: 0.24, deagle: 0.20, mp9: 0.42, ak47: 0.58, m4a1s: 0.58, xm1014: 0.58, awp: 0.74 };
-        const tpLen = tpLens[w0.id] || 0.56;
+        const tpLens = { knife: 0.28, deagle: 0.26, mp9: 0.48, ak47: 0.66, m4a1s: 0.66, xm1014: 0.66, awp: 0.84 };
+        const tpLen = tpLens[w0.id] || 0.58;
         const fbxKey0 = w0.id === "knife" ? "karambit" : w0.id;
         const fbxTp = getEmbeddedFbxWeapon(fbxKey0, tpLen, w0.id === "knife");
         if (fbxTp) {
             if (w0.id === "knife") {
                 _applyKnifeTexture(fbxTp, "karambit");
+                // Karambit FBX namlusu +Z'de olduğu için Math.PI çevir -> rakipte namlu öne (-Z) bakar!
+                fbxTp.rotation.set(0.15, Math.PI, 0.25);
                 fbxTp.position.set(0, 0, -0.06);
             } else {
-                fbxTp.position.set(0, 0, -tpLen * 0.20);
+                fbxTp.position.set(0, 0, -tpLen * 0.22);
             }
             return fbxTp;
         }
@@ -2329,11 +2331,7 @@ function startFps(net) {
                 if (!target) return;
                 while (target.children.length) target.remove(target.children[0]);
                 const wm = buildThirdPersonWeapon(wIdx);
-                if (this.glbHand) {
-                    const isKnife = (FPS_WEAPONS[wIdx] && FPS_WEAPONS[wIdx].id === "knife");
-                    wm.scale.setScalar(isKnife ? 0.85 : 0.92);
-                    wm.rotation.set(0, 0, 0);
-                }
+                // Ölçeği ezme: buildThirdPersonWeapon zaten her silahı gerçek metre boyuna (tabanca 0.26m, bıçak 0.28m, tüfek 0.66m) ölçekledi!
                 target.add(wm);
             },
             drawLabel(text, lightCol) {
@@ -2613,10 +2611,10 @@ function startFps(net) {
                 if (knModel) {
                     _applyKnifeTexture(knModel, "karambit");
                     // Gerçek CS2 Yatay Karambit: yuvarlak halka SOLDA (-X, işaret parmağında), keskin hilal namlu SAĞA (+X) ve öne (-Z) yatay!
-                    kPivot.position.set(-0.01, 0.005, -0.032);
+                    kPivot.position.set(-0.008, 0.008, -0.032);
                     kPivot.rotation.set(0, 0, 0);
                     const kOrient = new THREE.Group();
-                    kOrient.rotation.set(-2.4344, 1.1957, -2.8088);
+                    kOrient.rotation.set(-2.256, 1.0181, 2.8547);
                     // kSpin tam yuvarlak halka (pRing) merkezinde -> F/çekişte parmak etrafında yatay döner!
                     const kSpin = new THREE.Group();
                     kSpin.position.set(0, -0.052, -0.090); // pRing - pHandle
@@ -4420,7 +4418,7 @@ function startFps(net) {
                     if (vmKnifeParts.style === "karambit") {
                         const spin = active ? animP * Math.PI * 2 * (self.inspect > 0 ? 2 : 1) : 0;
                         if (vmKnifeParts.spinGrp) {
-                            vmKnifeParts.spinGrp.rotation.x = spin;
+                            vmKnifeParts.spinGrp.rotation.x = -spin;
                             vmKnifeParts.pivot.rotation.set(br[0], br[1], br[2]);
                         } else {
                             vmKnifeParts.pivot.rotation.set(br[0], br[1] + spin, br[2]);
