@@ -1074,42 +1074,81 @@ function buildCsTacticalArms(spec, team) {
     const matGlove  = new THREE.MeshStandardMaterial({ color: 0x242a34, roughness: 0.72, metalness: 0.18 });
     const matKnuck  = new THREE.MeshStandardMaterial({ color: 0x12151c, roughness: 0.50, metalness: 0.45 });
 
-    function makeHandAndArm(isRight, shoulderPos, gripPos, gripRot, isFist) {
+    function makeHandAndArm(isRight, shoulderPos, gripPos, gripRot, isFist, isKarambit) {
         const handGrp = new THREE.Group();
         handGrp.position.copy(gripPos);
         if (gripRot) handGrp.rotation.set(gripRot[0], gripRot[1], gripRot[2]);
 
-        // Avuç içi (eldivenli)
-        const palm = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.066, 0.082), matGlove);
-        palm.position.set(0, 0, 0);
-        handGrp.add(palm);
-        // Eklem koruması (karbon taktik eldiven sırtı)
-        const knuck = new THREE.Mesh(new THREE.BoxGeometry(0.070, 0.022, 0.032), matKnuck);
-        knuck.position.set(0, 0.026, -0.024);
-        handGrp.add(knuck);
-
-        // Kapalı sarılı parmaklar (kabzayı / bıçak sapını 100% sarar!)
         const side = isRight ? 1 : -1;
-        for (let fi = 0; fi < 3; fi++) {
-            const f1 = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.017, 0.044), matGlove);
-            f1.position.set(-side * 0.028, 0.008 - fi * 0.019, -0.030);
-            f1.rotation.y = side * 0.85;
-            handGrp.add(f1);
-            const tip = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.015, 0.024), matSkin);
-            tip.position.set(-side * 0.040, 0.008 - fi * 0.019, -0.012);
-            tip.rotation.y = side * 1.45;
-            handGrp.add(tip);
+        if (isKarambit && isRight) {
+            // Karambit özel eli: avuç geride ve ince (kabza/halka içinde kaybolmaz), 4 parmak TEK TEK ayrık!
+            const palm = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.036, 0.056), matGlove);
+            palm.position.set(0.002, -0.004, 0.022);
+            handGrp.add(palm);
+            const knuck = new THREE.Mesh(new THREE.BoxGeometry(0.070, 0.016, 0.024), matKnuck);
+            knuck.position.set(0.002, 0.014, 0.004);
+            handGrp.add(knuck);
+
+            // 4 ayrık parmak (soldan sağa: işaret parmağı halkadan geçer, orta/yüzük/serçe kabzayı tek tek kavrar)
+            const fSpecs = [
+                { x: -0.048, y: 0.004, z: -0.018, len: 0.042, curl: 0.65 }, // İşaret (halka içi)
+                { x: -0.020, y: 0.006, z: -0.016, len: 0.046, curl: 0.95 }, // Orta
+                { x:  0.006, y: 0.004, z: -0.016, len: 0.044, curl: 1.00 }, // Yüzük
+                { x:  0.030, y: 0.000, z: -0.016, len: 0.038, curl: 1.05 }, // Serçe
+            ];
+            for (let fi = 0; fi < fSpecs.length; fi++) {
+                const fs = fSpecs[fi];
+                const fRoot = new THREE.Group();
+                fRoot.position.set(fs.x, fs.y, fs.z + 0.012);
+                const seg1 = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.014, fs.len * 0.56), matGlove);
+                seg1.position.set(0, 0, -fs.len * 0.28);
+                fRoot.add(seg1);
+                const seg2Grp = new THREE.Group();
+                seg2Grp.position.set(0, 0, -fs.len * 0.54);
+                seg2Grp.rotation.x = -fs.curl;
+                const seg2 = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.012, fs.len * 0.48), matSkin);
+                seg2.position.set(0, 0, -fs.len * 0.24);
+                seg2Grp.add(seg2);
+                fRoot.add(seg2Grp);
+                handGrp.add(fRoot);
+            }
+            // Başparmak (üst-soldan kabzayı destekler)
+            const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.015, 0.042), matSkin);
+            thumb.position.set(-0.036, 0.018, 0.004);
+            thumb.rotation.set(-0.15, 0.45, -0.30);
+            handGrp.add(thumb);
+        } else {
+            // Avuç içi (eldivenli)
+            const palm = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.066, 0.082), matGlove);
+            palm.position.set(0, 0, 0);
+            handGrp.add(palm);
+            // Eklem koruması (karbon taktik eldiven sırtı)
+            const knuck = new THREE.Mesh(new THREE.BoxGeometry(0.070, 0.022, 0.032), matKnuck);
+            knuck.position.set(0, 0.026, -0.024);
+            handGrp.add(knuck);
+
+            // Kapalı sarılı parmaklar (kabzayı / bıçak sapını 100% sarar!)
+            for (let fi = 0; fi < 3; fi++) {
+                const f1 = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.017, 0.044), matGlove);
+                f1.position.set(-side * 0.028, 0.008 - fi * 0.019, -0.030);
+                f1.rotation.y = side * 0.85;
+                handGrp.add(f1);
+                const tip = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.015, 0.024), matSkin);
+                tip.position.set(-side * 0.040, 0.008 - fi * 0.019, -0.012);
+                tip.rotation.y = side * 1.45;
+                handGrp.add(tip);
+            }
+            // İşaret parmağı (silahta tetiğe uzanır, bıçakta yumrukta kıvrılır)
+            const idxFinger = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, isFist ? 0.042 : 0.056), matGlove);
+            idxFinger.position.set(-side * 0.022, 0.022, isFist ? -0.032 : -0.052);
+            idxFinger.rotation.y = isFist ? side * 0.85 : side * 0.25;
+            handGrp.add(idxFinger);
+            // Başparmak (kabzanın üstünden sarar)
+            const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.048), matSkin);
+            thumb.position.set(-side * 0.026, 0.030, -0.012);
+            thumb.rotation.set(0.25, side * 0.65, -side * 0.35);
+            handGrp.add(thumb);
         }
-        // İşaret parmağı (silahta tetiğe uzanır, bıçakta yumrukta kıvrılır)
-        const idxFinger = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, isFist ? 0.042 : 0.056), matGlove);
-        idxFinger.position.set(-side * 0.022, 0.022, isFist ? -0.032 : -0.052);
-        idxFinger.rotation.y = isFist ? side * 0.85 : side * 0.25;
-        handGrp.add(idxFinger);
-        // Başparmak (kabzanın üstünden sarar)
-        const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.048), matSkin);
-        thumb.position.set(-side * 0.026, 0.030, -0.012);
-        thumb.rotation.set(0.25, side * 0.65, -side * 0.35);
-        handGrp.add(thumb);
 
         // Bilek + önkol (omuz noktasından el bileğine otomatik 3D IK borusu!)
         const armTube = new THREE.Group();
@@ -1146,7 +1185,7 @@ function buildCsTacticalArms(spec, team) {
         return { handGrp, armTube, basePos: gripPos.clone(), baseRot: gripRot ? gripRot.slice() : [0, 0, 0], syncArm };
     }
 
-    const rHand = makeHandAndArm(true, new THREE.Vector3(0.22, -0.28, 0.48), spec.rPos, spec.rRot, !!spec.isKnife);
+    const rHand = makeHandAndArm(true, new THREE.Vector3(0.22, -0.28, 0.48), spec.rPos, spec.rRot, !!spec.isKnife, !!spec.isKarambit);
     const lHand = spec.lPos
         ? makeHandAndArm(false, new THREE.Vector3(-0.46, -0.28, 0.42), spec.lPos, spec.lRot, false)
         : null;
@@ -2526,8 +2565,9 @@ function startFps(net) {
             knife:     { rPos: new THREE.Vector3(0.015, -0.055, -0.06),  rRot: [0.12, 0.10, -0.35], lPos: null, isKnife: true },
         };
         const spec = WEAPON_ARM_SPECS[w.id] || WEAPON_ARM_SPECS.ak47;
-        vmCurSpec = spec;
-        vmArms = buildCsTacticalArms(spec, myTeam);
+        const armSpec = (w.id === "knife" && selectedKnife === "karambit") ? Object.assign({}, spec, { isKarambit: true }) : spec;
+        vmCurSpec = armSpec;
+        vmArms = buildCsTacticalArms(armSpec, myTeam);
         vmGun.add(vmArms.grp);
 
         // 1) Gerçek 3D FBX Silahlar: AK-47 (FpsAKM.fbx'ten saf AKM_model), Glock-19 (FpsGlock.fbx'ten saf Glock19)
@@ -2570,16 +2610,19 @@ function startFps(net) {
                 const knModel = getEmbeddedFbxWeapon("karambit", 0.36, true);
                 if (knModel) {
                     _applyKnifeTexture(knModel, "karambit");
-                    // Yatay sağa (+X) bakan kavis + kendi düzleminde (parmak halkası ekseni X) yatay dönüş!
+                    // Gerçek CS2 Yatay Karambit: yuvarlak halka SOLDA (-X, işaret parmağında), keskin hilal namlu SAĞA (+X) ve öne (-Z) yatay!
+                    kPivot.position.set(-0.01, 0.005, -0.032);
+                    kPivot.rotation.set(0, 0, 0);
                     const kOrient = new THREE.Group();
-                    kOrient.rotation.set(-3.042, 0.20, 1.942);
+                    kOrient.rotation.set(-2.4344, 1.1957, -2.8088);
+                    // kSpin tam yuvarlak halka (pRing) merkezinde -> F/çekişte parmak etrafında yatay döner!
                     const kSpin = new THREE.Group();
-                    knModel.position.set(0, -0.032, 0.145);
+                    kSpin.position.set(0, -0.052, -0.090); // pRing - pHandle
+                    knModel.position.set(0, 0.020, 0.235); // -pRing
                     kSpin.add(knModel);
                     kOrient.add(kSpin);
-                    kPivot.rotation.set(0.06, 0.04, 0.10);
                     kPivot.add(kOrient);
-                    vmKnifeParts = { type: "fbx_knife", pivot: kPivot, spinGrp: kSpin, baseRot: [0.06, 0.04, 0.10], style: "karambit" };
+                    vmKnifeParts = { type: "fbx_knife", pivot: kPivot, spinGrp: kSpin, baseRot: [0, 0, 0], style: "karambit" };
                     knOk = true;
                 }
             } else {
