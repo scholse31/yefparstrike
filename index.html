@@ -2552,8 +2552,8 @@ function startFps(net) {
                 if (knModel) {
                     _applyKnifeTexture(knModel, "karambit");
                     // Ölçülmüş ofset: pHandle tam (0,0,0) yumruk merkezine oturur, hilal Ruby namlu sağa (+X) ve öne (-Z) kavislenir!
-                    knModel.rotation.set(0.10, Math.PI - 0.65, -1.15);
-                    knModel.position.set(0.111, -0.0032, -0.0986);
+                    knModel.rotation.set(-2.9616, -0.25, 1.6416);
+                    knModel.position.set(-0.0049, 0.0243, -0.1464);
                     kPivot.rotation.set(0.06, 0.04, 0.10);
                     kPivot.add(knModel);
                     vmKnifeParts = { type: "fbx_knife", pivot: kPivot, baseRot: [0.06, 0.04, 0.10], style: "karambit" };
@@ -4100,13 +4100,21 @@ function startFps(net) {
         const bobX = Math.cos(self.bobT * 0.5) * 0.015 * self.bobAmp;
         let cx = self.x, cy = self.py + self.eyeCur + bobY, cz = self.z;
         let ya = self.yaw + self.recY, pi = self.pitch + self.recP;
+        let activeSpecId = null;
         if (!self.alive) {
             const sid = specTarget();
             if (sid && S.mode !== "tdm") {
+                activeSpecId = sid;
                 const o = others[sid];
-                cx = o.x; cy = o.py + 1.62; cz = o.z; ya = o.yaw; pi = 0;
+                cx = o.x; cy = o.py + (o.crouch > 0.5 ? 1.18 : 1.62); cz = o.z; ya = o.yaw; pi = 0;
             } else if (deathCam) {
                 cx = deathCam.x; cy = (deathCam.y || 0) + 0.75; cz = deathCam.z; ya = deathCam.a; pi = -0.32;
+            }
+        }
+        for (const id in others) {
+            const oo = others[id];
+            if (oo && oo.ch && oo.ch.grp) {
+                oo.ch.grp.visible = !!(oo.got && oo.alive && id !== activeSpecId);
             }
         }
         camera.position.set(cx, cy, cz);
@@ -4319,8 +4327,9 @@ function startFps(net) {
             $("fpsGame").appendChild(specScope);
         }
         specScope.style.display = scopingNow ? "block" : "none";
-        if (vm) vm.visible = !scopingNow;
-        if (vmGun) vmGun.visible = !scopingNow;
+        const showVm = self.alive && !scopingNow;
+        if (vm) vm.visible = showVm;
+        if (vmGun) vmGun.visible = showVm;
     }
     function specTarget() {
         const cand = order.filter((id) => id !== myId && others[id] && others[id].got && others[id].alive);
