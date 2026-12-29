@@ -2551,9 +2551,9 @@ function startFps(net) {
                 const knModel = getEmbeddedFbxWeapon("karambit", 0.36, true);
                 if (knModel) {
                     _applyKnifeTexture(knModel, "karambit");
-                    // Ölçülmüş ofset: pHandle tam (0,0,0) yumruk merkezine oturur, yüzük elin arkasında, hilal Ruby namlu öne (-Z) uzanır!
-                    knModel.rotation.set(0.18, Math.PI + 0.30, -0.25);
-                    knModel.position.set(-0.0353, -0.0053, -0.1441);
+                    // Ölçülmüş ofset: pHandle tam (0,0,0) yumruk merkezine oturur, hilal Ruby namlu sağa (+X) ve öne (-Z) kavislenir!
+                    knModel.rotation.set(0.10, Math.PI - 0.65, -1.15);
+                    knModel.position.set(0.111, -0.0032, -0.0986);
                     kPivot.rotation.set(0.06, 0.04, 0.10);
                     kPivot.add(knModel);
                     vmKnifeParts = { type: "fbx_knife", pivot: kPivot, baseRot: [0.06, 0.04, 0.10], style: "karambit" };
