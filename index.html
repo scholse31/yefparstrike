@@ -2454,8 +2454,11 @@ function getEmbeddedFbxWeapon(key, targetLen, isKnife) {
                     inner.rotation.y += Math.PI;
                 }
             } else {
-                if (isFinite(sp.negSpanY) && isFinite(sp.posSpanY) && sp.negSpanY > sp.posSpanY * 1.08) {
-                    inner.rotation.y += Math.PI;
+                // Quaternius silah paketinde (m4a1s, awp, mp9, xm1014) ön arpacık yüksek olduğu için 180° çevirme yapma; zaten +Math.PI/2 ile namlu -Z (ileri) bakar!
+                if (key !== "m4a1s" && key !== "awp" && key !== "mp9" && key !== "xm1014") {
+                    if (isFinite(sp.negSpanY) && isFinite(sp.posSpanY) && sp.negSpanY > sp.posSpanY * 1.08) {
+                        inner.rotation.y += Math.PI;
+                    }
                 }
             }
             wrap.updateMatrixWorld(true);
