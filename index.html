@@ -3906,7 +3906,7 @@ function startFps(net) {
                 knModel = getEmbeddedObjButterfly(0.35);
             } else if (selectedKnife === "karambit") {
                 knModel = getEmbeddedFbxWeapon("karambit", 0.30, true);
-                if (knModel) _applyKnifeTexture(knModel, "karambit");
+                if (knModel) { _applyKnifeTexture(knModel, "karambit"); knModel.rotation.y = Math.PI; knModel.position.z = -0.02; }
             } else {
                 knModel = getEmbeddedFbxWeapon("bayonet", 0.38, true);
                 if (knModel) _applyKnifeTexture(knModel, "bayonet");
