@@ -1568,7 +1568,7 @@ const FPS_WEAPONS = [
         id: "ak47", name: "AK-47", icon: "🔫", dmg: 36, head: 144, legMul: 0.75,
         rate: 100, mag: 30, reload: 2.4, auto: true,
         firstSpread: 0.0012, moveSpread: 0.055, airSpread: 0.095,
-        recoilPitch: 0.017, recoilYaw: 0.008, moveSpeed: 4.30,
+        recoilPitch: 0.017, recoilYaw: 0.008, moveSpeed: 5.00,
         spray: [
             [0.8, 0.0], [1.4, 0.1], [1.9, -0.15], [2.2, 0.2], [2.0, -0.3],
             [1.7, 0.45], [1.3, 0.85], [0.9, 1.15], [0.5, 1.35], [0.3, 1.1],
@@ -1581,7 +1581,7 @@ const FPS_WEAPONS = [
         id: "deagle", name: "Glock-19", icon: "🔫", dmg: 38, head: 135, legMul: 0.75,
         rate: 265, mag: 7, reload: 2.1, auto: false,
         firstSpread: 0.0010, moveSpread: 0.048, airSpread: 0.09,
-        recoilPitch: 0.042, recoilYaw: 0.005, moveSpeed: 4.55,
+        recoilPitch: 0.042, recoilYaw: 0.005, moveSpeed: 5.25,
         spray: [[2.4, 0.0], [2.6, 0.3], [2.5, -0.4], [2.2, 0.35]],
         pellets: 1, zoom: 64, len: 0.32, desc: ".50 AE • Tek mermi HS • Sabit tabanca (Slot 2)"
     },
@@ -1589,7 +1589,7 @@ const FPS_WEAPONS = [
         id: "awp", name: "AWP", icon: "🎯", dmg: 115, head: 260, legMul: 0.74,
         rate: 1450, mag: 5, reload: 3.3, auto: false,
         firstSpread: 0.0002, hipSpread: 0.042, moveSpread: 0.085, airSpread: 0.14,
-        recoilPitch: 0.068, recoilYaw: 0.004, moveSpeed: 3.85,
+        recoilPitch: 0.068, recoilYaw: 0.004, moveSpeed: 4.45,
         spray: [[4.0, 0.0]],
         pellets: 1, zoom: 20, len: 1.05, scope: true, desc: ".338 Lapua • Gövdeye tek atış • Sağ tık 8x dürbün"
     },
@@ -1597,7 +1597,7 @@ const FPS_WEAPONS = [
         id: "m4a1s", name: "M4A1-S", icon: "🔫", dmg: 31, head: 102, legMul: 0.75,
         rate: 92, mag: 25, reload: 2.2, auto: true, suppressed: true,
         firstSpread: 0.0009, moveSpread: 0.042, airSpread: 0.085,
-        recoilPitch: 0.012, recoilYaw: 0.005, moveSpeed: 4.38,
+        recoilPitch: 0.012, recoilYaw: 0.005, moveSpeed: 5.08,
         spray: [
             [0.6, 0.0], [1.0, 0.05], [1.3, -0.08], [1.4, 0.1], [1.2, -0.15],
             [0.9, 0.35], [0.6, 0.65], [0.35, 0.85], [0.2, 0.75], [0.15, 0.3],
@@ -1609,7 +1609,7 @@ const FPS_WEAPONS = [
         id: "mp9", name: "MP9", icon: "⚡", dmg: 23, head: 68, legMul: 0.75,
         rate: 72, mag: 30, reload: 1.9, auto: true,
         firstSpread: 0.0035, moveSpread: 0.022, airSpread: 0.055,
-        recoilPitch: 0.009, recoilYaw: 0.007, moveSpeed: 4.65,
+        recoilPitch: 0.009, recoilYaw: 0.007, moveSpeed: 5.40,
         spray: [
             [0.5, 0.1], [0.8, -0.15], [1.0, 0.25], [0.9, -0.35], [0.7, 0.45],
             [0.5, 0.6], [0.3, -0.6], [0.25, -0.7], [0.2, 0.55], [0.2, 0.4],
@@ -1620,7 +1620,7 @@ const FPS_WEAPONS = [
         id: "xm1014", name: "XM1014", icon: "💥", dmg: 16, head: 34, legMul: 0.75,
         rate: 360, mag: 7, reload: 2.6, auto: true,
         firstSpread: 0.038, moveSpread: 0.025, airSpread: 0.06,
-        recoilPitch: 0.045, recoilYaw: 0.012, moveSpeed: 4.25,
+        recoilPitch: 0.045, recoilYaw: 0.012, moveSpeed: 4.92,
         spray: [[2.5, 0.2], [2.4, -0.25], [2.2, 0.3]],
         pellets: 7, zoom: 66, len: 0.66, desc: "Otomatik Pompalı • 7 saçma • Yakın mesafe canavarı"
     },
@@ -1628,7 +1628,7 @@ const FPS_WEAPONS = [
         id: "knife", name: "Bıçak", icon: "🗡️", dmg: 55, head: 100, legMul: 1.0,
         rate: 430, mag: 0, reload: 0, auto: true,
         firstSpread: 0, moveSpread: 0, airSpread: 0,
-        recoilPitch: 0.015, recoilYaw: 0, moveSpeed: 4.90,
+        recoilPitch: 0.015, recoilYaw: 0, moveSpeed: 5.70,
         spray: [[0, 0]],
         pellets: 1, zoom: 74, len: 0.14, melee: true, desc: "Karambit / Kelebek / Stiletto • En hızlı hareket"
     },
@@ -1849,8 +1849,8 @@ function startFps(net) {
     const myTeam = teamOf[myId] || 0;
     const TEAM_NAMES = ["MAVİ", "KIRMIZI"], TEAM_COL = [0x3b82f6, 0xef4444], TEAM_LIGHT = ["#93c5fd", "#fca5a5"];
     // CS2 / Valorant hareket hızları: koşma YOK, Shift = sessiz yavaş yürüyüş, Ctrl/C = eğilme
-    const MAX_HP = 100, SHIFT_SP = 2.35, CROUCH_SP = 1.95, GRAV = 22.5, JUMP_V = 7.6;
-    const ROUND_TIME = 105, FREEZE_TIME = 5, END_TIME = 4, WIN_ROUNDS = 7, VOTE_TIME = 25;
+    const MAX_HP = 100, SHIFT_SP = 2.70, CROUCH_SP = 2.25, GRAV = 22.5, JUMP_V = 7.6;
+    const ROUND_TIME = 105, FREEZE_TIME = 8, END_TIME = 4, WIN_ROUNDS = 7, VOTE_TIME = 25;
     const TDM_TIME = 480, TDM_GOAL = 40, TDM_RESPAWN_MS = 2500;
     const KNIFE_IDX = FPS_WEAPONS.length - 1; // 6
 
@@ -3813,7 +3813,8 @@ function startFps(net) {
                 spawnSparks(new THREE.Vector3(hx, hy, hz), 5, 0xd43a3a);
                 const isHead = hitPart === "head";
                 const dmgAmt = isHead ? w.head : (hitPart === "leg" ? Math.round(w.dmg * (w.legMul || 0.75)) : w.dmg);
-                net.send({ k: "dmg", amt: dmgAmt, head: isHead }, bestId);
+                recentHitsSent[bestId] = performance.now();
+            net.send({ k: "dmg", amt: dmgAmt, head: isHead }, bestId);
                 anyHit = true; anyHead = anyHead || isHead;
             } else if (bestT < maxT - 0.01) {
                 spawnSparks(new THREE.Vector3(hx, hy, hz), 4, 0xffb055);
@@ -3879,7 +3880,8 @@ function startFps(net) {
                     if (t !== null && t < bestT) { bestT = t; bestId = id; }
                 }
                 if (bestId) {
-                    net.send({ k: "dmg", amt: isHeavy ? 85 : w.dmg, head: isHeavy }, bestId);
+                    recentHitsSent[bestId] = performance.now();
+            net.send({ k: "dmg", amt: isHeavy ? 85 : w.dmg, head: isHeavy }, bestId);
                     hitMarker(false);
                     spawnSparks(new THREE.Vector3(tmpA.x + fwd.x * bestT, tmpA.y + fwd.y * bestT, tmpA.z + fwd.z * bestT), 4, 0xd43a3a);
                 } else if (bestT < maxT - 0.01) {
@@ -3912,9 +3914,18 @@ function startFps(net) {
         while (feed.children.length > 6) feed.firstChild.remove();
         later(() => row.remove(), 5200);
     }
-    function takeDamage(amt, head, by) {
+    const recentHitsSent = {};
+    function takeDamage(amt, head, by, isDeferred) {
         if (!self.alive || S.phase !== "live") return;
         if (performance.now() < self.spawnProtUntil) return;
+        // Zaten ölmüş oyuncudan gecikmeli gelen mermiyi yok say (aynı anda ölme / trade engeli)
+        if (by && (deadSet.has(by) || (others[by] && !others[by].alive))) return;
+        // Eğer ölümcül hasar geldiğinde biz de aynı rakibi az önce (<180ms) vurduysak, 1 RTT kadar bekleyip öldü mü kontrol et
+        if (!isDeferred && by && amt >= self.hp && (performance.now() - (recentHitsSent[by] || 0)) < 180) {
+            const waitMs = clamp((pingMs || 80) + 30, 65, 150);
+            later(() => takeDamage(amt, head, by, true), waitMs);
+            return;
+        }
         self.hp -= amt; flashDamage();
         tone(head ? 200 : 160, 0.15, "sawtooth", 0.14, 80);
         if (self.hp <= 0) {
@@ -3949,7 +3960,7 @@ function startFps(net) {
         self.crouch = can && (keys.KeyC || keys.ControlLeft);
         self.silentWalk = can && !self.crouch && !!(keys.ShiftLeft || keys.ShiftRight);
         const w = FPS_WEAPONS[self.cur] || FPS_WEAPONS[0];
-        const baseWalk = w.moveSpeed || 4.35;
+        const baseWalk = w.moveSpeed || 5.00;
         const spd = self.crouch ? CROUCH_SP : self.silentWalk ? SHIFT_SP : baseWalk;
 
         let wishX = 0, wishZ = 0;
