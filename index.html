@@ -2978,7 +2978,7 @@ function startFps(net) {
 
         // Her silaha ve bıçağa özel kesin sağ/sol el kavrama koordinatları!
         const WEAPON_ARM_SPECS = {
-            ak47:      { rPos: new THREE.Vector3(0.014, -0.052, -0.095), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.008, -0.044, -0.39),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.18, -0.22) },
+            ak47:      { rPos: new THREE.Vector3(0.014, -0.058, -0.072), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.000, -0.072, -0.50),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.18, -0.22) },
             m4a1s:     { rPos: new THREE.Vector3(0.014, -0.052, -0.090), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.006, -0.042, -0.38),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.17, -0.20) },
             awp:       { rPos: new THREE.Vector3(0.014, -0.052, -0.075), rRot: [0.14, 0.0, 0.0],   lPos: new THREE.Vector3(0.006, -0.044, -0.42),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.16, -0.22), boltPos: new THREE.Vector3(0.07, 0.05, -0.06) },
             deagle:    { rPos: new THREE.Vector3(0.012, -0.050, -0.070), rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.010, -0.060, -0.09), lRot: [0.16, 0.18, 0.0],   magPos: new THREE.Vector3(0.0, -0.22, -0.04) },
@@ -2995,14 +2995,14 @@ function startFps(net) {
         // 1) Gerçek 3D FBX Silahlar: AK-47 (FpsAKM.fbx'ten saf AKM_model), Glock-19 (FpsGlock.fbx'ten saf Glock19)
         if (w.id === "ak47" || w.id === "deagle") {
             const rigKey = w.id === "ak47" ? "fps_akm" : "fps_glock";
-            const gunLen = w.id === "ak47" ? 0.82 : 0.32;
+            const gunLen = w.id === "ak47" ? 0.95 : 0.32;
             const fbxPure = getEmbeddedFpsWeaponOnly(rigKey, gunLen);
             if (fbxPure) {
                 fbxPure.position.set(0, w.id === "ak47" ? -0.005 : 0.01, w.id === "ak47" ? -0.26 : -0.14);
                 vmGun.add(fbxPure);
                 vmGun.traverse((o) => { o.castShadow = false; o.frustumCulled = false; });
                 vm.add(vmGun);
-                muzzle.position.set(0, 0.03, w.id === "ak47" ? -0.74 : -0.34);
+                muzzle.position.set(0, 0.03, w.id === "ak47" ? -0.82 : -0.34);
                 muzzle.visible = true;
                 return vmGun;
             }
