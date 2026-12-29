@@ -2168,7 +2168,7 @@ function startFps(net) {
     // 3. şahıs elde tutulan CS silah modeli (diğer oyuncuların elinde ne olduğu belli olsun)
     function buildThirdPersonWeapon(wIdx) {
         const w0 = FPS_WEAPONS[wIdx] || FPS_WEAPONS[0];
-        const tpLens = { knife: 0.26, deagle: 0.24, mp9: 0.46, ak47: 0.62, m4a1s: 0.62, xm1014: 0.62, awp: 0.78 };
+        const tpLens = { knife: 0.24, deagle: 0.20, mp9: 0.42, ak47: 0.58, m4a1s: 0.58, xm1014: 0.58, awp: 0.74 };
         const tpLen = tpLens[w0.id] || 0.56;
         const fbxKey0 = w0.id === "knife" ? "karambit" : w0.id;
         const fbxTp = getEmbeddedFbxWeapon(fbxKey0, tpLen, w0.id === "knife");
@@ -2363,13 +2363,15 @@ function startFps(net) {
                 // Soldier.glb varsayılan olarak -Z yönüne bakar; grp.rotation.y = o.yaw ile tam uyumlu!
                 const teamCol = new THREE.Color(TEAM_COL[o.team]);
                 const mats = [];
-                const armBones = { rArm: null, rFore: null, lArm: null, lFore: null };
+                const armBones = { rArm: null, rFore: null, rHand: null, lArm: null, lFore: null, lHand: null };
                 model.traverse((obj) => {
                     if (obj.isBone) {
                         if (/RightArm$/i.test(obj.name)) armBones.rArm = obj;
                         else if (/RightForeArm$/i.test(obj.name)) armBones.rFore = obj;
+                        else if (/RightHand$/i.test(obj.name)) armBones.rHand = obj;
                         else if (/LeftArm$/i.test(obj.name)) armBones.lArm = obj;
                         else if (/LeftForeArm$/i.test(obj.name)) armBones.lFore = obj;
+                        else if (/LeftHand$/i.test(obj.name)) armBones.lHand = obj;
                     }
                     if (obj.isMesh) {
                         obj.castShadow = true; obj.receiveShadow = true;
@@ -4151,19 +4153,42 @@ function startFps(net) {
                     const animName = o.spd > 3.2 ? "Run" : (o.spd > 0.45 ? "Walk" : "Idle");
                     fadeSoldierAction(ch, animName);
                     ch.mixer.update(dt * (o.sh ? 0.72 : 1.0));
-                    // Kolları silah/bıçak tutma pozuna kaldır (boş elle koşuyor gibi görünmesin)
-                    const ab = ch.armBones;
+                    // Eksenden bağımsız dünya-uzayı 2-kemik hedefleme: elleri tam silah kabzasına/kundağına oturtur
                     const isKn = (o.w === KNIFE_IDX);
                     const isPis = (o.w === 1);
-                    if (ab) {
-                        if (ab.rArm)  { ab.rArm.rotation.x  = isKn ? -0.95 : -1.18; ab.rArm.rotation.z  = isKn ? -0.18 : -0.12; }
-                        if (ab.rFore) { ab.rFore.rotation.x = isKn ? -0.45 : -0.32; ab.rFore.rotation.y = isKn ? 0.15 : 0.25; }
-                        if (ab.lArm)  { ab.lArm.rotation.x  = isKn ? -0.35 : (isPis ? -0.95 : -1.12); ab.lArm.rotation.z = isKn ? 0.15 : 0.48; }
-                        if (ab.lFore) { ab.lFore.rotation.x = isKn ? -0.25 : -0.58; ab.lFore.rotation.y = isKn ? 0.0 : -0.52; }
-                    }
+                    const bob = o.spd > 0.45 ? Math.sin(performance.now() * 0.011) * 0.016 : 0;
                     if (ch.glbHand) {
-                        const bob = o.spd > 0.45 ? Math.sin(performance.now() * 0.011) * 0.018 : 0;
-                        ch.glbHand.position.set(isKn ? 0.24 : 0.19, 1.24 + bob, isKn ? -0.36 : -0.34);
+                        ch.glbHand.position.set(isKn ? 0.22 : 0.14, 1.22 + bob, isKn ? -0.32 : -0.30);
+                    }
+                    const ab = ch.armBones;
+                    if (ab && ab.rArm && ab.rFore && ab.rHand) {
+                        ch.grp.updateMatrixWorld(true);
+                        const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _vC = new THREE.Vector3();
+                        const _qD = new THREE.Quaternion(), _qP = new THREE.Quaternion(), _qW = new THREE.Quaternion();
+                        const aimB = (bone, child, lx, ly, lz) => {
+                            _vC.set(lx, ly, lz).applyMatrix4(ch.grp.matrixWorld);
+                            bone.updateWorldMatrix(true, false);
+                            child.updateWorldMatrix(true, false);
+                            _vA.setFromMatrixPosition(bone.matrixWorld);
+                            _vB.setFromMatrixPosition(child.matrixWorld);
+                            const cur = _vB.sub(_vA);
+                            const want = _vC.sub(_vA);
+                            if (cur.lengthSq() < 1e-6 || want.lengthSq() < 1e-6) return;
+                            cur.normalize(); want.normalize();
+                            _qD.setFromUnitVectors(cur, want);
+                            bone.parent.getWorldQuaternion(_qP);
+                            bone.getWorldQuaternion(_qW);
+                            bone.quaternion.copy(_qP.invert().multiply(_qD).multiply(_qW));
+                            bone.updateWorldMatrix(true, true);
+                        };
+                        // Sağ kol: dirsek hafif aşağı-sağa, sağ el tam silah kabzasına
+                        aimB(ab.rArm,  ab.rFore, 0.28, 1.08 + bob, -0.08);
+                        aimB(ab.rFore, ab.rHand, isKn ? 0.22 : 0.14, 1.21 + bob, isKn ? -0.32 : -0.28);
+                        // Sol kol: tüfek/tabancada kundağı/eli kavrar, bıçakta doğal animasyonda kalır
+                        if (!isKn && ab.lArm && ab.lFore && ab.lHand) {
+                            aimB(ab.lArm,  ab.lFore, -0.22, 1.06 + bob, -0.14);
+                            aimB(ab.lFore, ab.lHand, isPis ? 0.12 : 0.13, 1.21 + bob, isPis ? -0.30 : -0.44);
+                        }
                     }
                 } else {
                     const moving = o.spd > 0.45;
