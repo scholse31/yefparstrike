@@ -2475,51 +2475,52 @@ function getEmbeddedFbxWeapon(key, targetLen, isKnife) {
         return null;
     }
 }
-// FpsGlock.fbx / FpsAKM.fbx / RiggedFpsArms.fbx ortak yükleyici (KEMİK TABANLI %100 DOĞRU YÖN: Hand.R her zaman UpperArm.R'nin önünde -Z!)
+// FpsGlock.fbx / FpsAKM.fbx / RiggedFpsArms.fbx yükleyici:
+// - FBXLoader nokta (.) karakterlerini sildiği için kemikler normalize isimle aranır
+// - SkinnedMesh.clone(true) iskeleti bozduğu için taze parse edilir (<2ms)
+// - Ham rig +X'e (sağa) baktığı için inner.rotation.y = Math.PI / 2 ile TAM İLERİ (-Z) çevrilir!
 function getEmbeddedFpsRig(rigKey, targetLen, teamColHex) {
     if (!window.THREE || !THREE.FBXLoader || !EMBEDDED_FBX_MODELS[rigKey]) return null;
-    const cacheKey = rigKey + "_" + teamColHex;
     try {
-        if (!_fbxParsedCache[cacheKey]) {
-            const loader = new THREE.FBXLoader();
-            const raw = loader.parse(_b64ToArrayBuffer(EMBEDDED_FBX_MODELS[rigKey]), "");
-            _styleFbxMaterials(raw, false, teamColHex, false);
-            raw.updateMatrixWorld(true);
+        const loader = new THREE.FBXLoader();
+        const raw = loader.parse(_b64ToArrayBuffer(EMBEDDED_FBX_MODELS[rigKey]), "");
+        _styleFbxMaterials(raw, false, teamColHex, false);
+        raw.updateMatrixWorld(true);
 
-            const wrap = new THREE.Group();
-            const inner = new THREE.Group();
-            wrap.add(inner);
-            inner.add(raw);
+        const wrap = new THREE.Group();
+        const inner = new THREE.Group();
+        wrap.add(inner);
+        inner.add(raw);
 
-            // Önce omuz (UpperArm.R) -> el (Hand.R) vektörünü bul ve TAM -Z (ileri) yönüne çevir!
-            let shBone = null, hdBone = null;
-            raw.traverse((o) => {
-                if (!o.name) return;
-                if (o.name.startsWith("UpperArm.R")) shBone = o;
-                else if (o.name.startsWith("Hand.R")) hdBone = o;
-            });
-            if (shBone && hdBone) {
+        // Ham FBX +X (sağ) yönüne bakıyor -> +90° Y (+Math.PI / 2) ile TAM İLERİ (-Z)!
+        inner.rotation.y = Math.PI / 2;
+        wrap.updateMatrixWorld(true);
+
+        // Kemik doğrulaması (noktasız isimlerle): Hand.R mutlaka UpperArm.R'nin önünde (hp.z < sp.z) olmalı
+        let shBone = null, hdBone = null;
+        raw.traverse((o) => {
+            if (!o.name) return;
+            const norm = o.name.replace(/[^a-z0-9]/gi, "").toLowerCase();
+            if (norm.startsWith("upperarmr")) shBone = o;
+            else if (norm.startsWith("handr")) hdBone = o;
+        });
+        if (shBone && hdBone) {
+            const sp = new THREE.Vector3(), hp = new THREE.Vector3();
+            shBone.getWorldPosition(sp);
+            hdBone.getWorldPosition(hp);
+            if (hp.z > sp.z) {
+                inner.rotation.y += Math.PI;
                 wrap.updateMatrixWorld(true);
-                const sp = new THREE.Vector3(), hp = new THREE.Vector3();
-                shBone.getWorldPosition(sp);
-                hdBone.getWorldPosition(hp);
-                const dx = hp.x - sp.x, dz = hp.z - sp.z;
-                if (Math.hypot(dx, dz) > 0.0001) {
-                    // Vektör (dx, dz)'yi (0, -1) yönüne döndüren tam Y açısı:
-                    const curAng = Math.atan2(dx, dz);
-                    inner.rotation.y = Math.PI - curAng + Math.PI / 2;
-                }
             }
-            wrap.updateMatrixWorld(true);
-            const box = new THREE.Box3().setFromObject(wrap);
-            const size = new THREE.Vector3(), center = new THREE.Vector3();
-            box.getSize(size); box.getCenter(center);
-            const scale = (targetLen || 0.74) / Math.max(size.x, size.y, size.z, 0.001);
-            inner.scale.multiplyScalar(scale);
-            inner.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
-            _fbxParsedCache[cacheKey] = wrap;
         }
-        return _fbxParsedCache[cacheKey].clone(true);
+
+        const box = new THREE.Box3().setFromObject(wrap);
+        const size = new THREE.Vector3(), center = new THREE.Vector3();
+        box.getSize(size); box.getCenter(center);
+        const scale = (targetLen || 0.74) / Math.max(size.x, size.y, size.z, 0.001);
+        inner.scale.multiplyScalar(scale);
+        inner.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+        return wrap;
     } catch (e) {
         return null;
     }
@@ -2585,14 +2586,14 @@ function extractRigBones(rigRoot) {
     const bones = { uL: null, lL: null, hL: null, uR: null, lR: null, hR: null, fingersR: [] };
     rigRoot.traverse((o) => {
         if (!o.name) return;
-        const n = o.name;
-        if (n === "UpperArm.L") bones.uL = o;
-        else if (n === "LowerArm.L") bones.lL = o;
-        else if (n === "Hand.L") bones.hL = o;
-        else if (n.startsWith("UpperArm.R")) bones.uR = o;
-        else if (n.startsWith("LowerArm.R")) bones.lR = o;
-        else if (n.startsWith("Hand.R")) bones.hR = o;
-        else if ((n.includes("Finger") || n.includes("Index") || n.includes("Thumb")) && (n.includes(".R") || n.includes(".001"))) {
+        const norm = o.name.replace(/[^a-z0-9]/gi, "").toLowerCase();
+        if (norm === "upperarml") bones.uL = o;
+        else if (norm === "lowerarml") bones.lL = o;
+        else if (norm === "handl") bones.hL = o;
+        else if (norm.startsWith("upperarmr")) bones.uR = o;
+        else if (norm.startsWith("lowerarmr")) bones.lR = o;
+        else if (norm.startsWith("handr")) bones.hR = o;
+        else if ((norm.includes("finger") || norm.includes("index") || norm.includes("thumb")) && (norm.includes("r001") || norm.endsWith("r") || norm.includes("001"))) {
             bones.fingersR.push(o);
         }
     });
