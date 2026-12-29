@@ -1075,7 +1075,13 @@ function getEmbeddedFpsWeaponOnly(rigKey, targetLen) {
 function buildCsTacticalArms(spec, team) {
     const grp = new THREE.Group();
     const kTex = window._karakterTexMap || {};
-    const sleeveTex = team === 0 ? (kTex["sleeves"] || kTex["mp_eastern_lerch_shirt_velcro"] || null) : (kTex["top_boss_shturman"] || kTex["sleeves"] || null);
+    const rawSleeveTex = team === 0 ? (kTex["sleeves"] || kTex["mp_eastern_lerch_shirt_velcro"] || null) : (kTex["top_boss_shturman"] || kTex["sleeves"] || null);
+    let sleeveTex = rawSleeveTex;
+    if (rawSleeveTex) {
+        rawSleeveTex.wrapS = THREE.RepeatWrapping;
+        rawSleeveTex.wrapT = THREE.RepeatWrapping;
+        rawSleeveTex.repeat.set(2, 3);
+    }
     const gloveTex = kTex["sp_opforce_shadow_company_gloves_b"] || kTex["fp_hand_base"] || null;
     const matSleeve = new THREE.MeshStandardMaterial({
         map: sleeveTex,
@@ -1097,13 +1103,15 @@ function buildCsTacticalArms(spec, team) {
         if (gripRot) handGrp.rotation.set(gripRot[0], gripRot[1], gripRot[2]);
 
         const side = isRight ? 1 : -1;
-        if (window._gloveGlbScene) {
-            // Gerçek 3D taktik savaş eldiveni (glove.glb — 20.265 vertex, kendi PBR dokusuyla!)
-            const gClone = window._gloveGlbScene.clone(true);
-            const gSc = isKarambit ? 0.115 : 0.112;
-            gClone.scale.set(isRight ? gSc : -gSc, gSc, gSc);
-            gClone.rotation.set(0.15, isRight ? 0.08 : -0.08, isRight ? -0.12 : 0.12);
-            gClone.position.set(0, -0.008, -0.012);
+        if (window._gloveSinglePair) {
+            // Tek eldiven (z>0 / z<0 ayrılmış gerçek 3D sağ ve sol taktik eldiven, bilek=+Z, parmaklar=-Z!)
+            const gSrc = isRight ? window._gloveSinglePair.right : window._gloveSinglePair.left;
+            const gClone = gSrc.clone(true);
+            const gSc = isKarambit ? 0.125 : 0.132;
+            gClone.scale.setScalar(gSc);
+            // +Y bilek -> +Z (kola bağlanır), -Y parmaklar -> -Z (silahı kavrar)
+            gClone.rotation.set(Math.PI / 2, isRight ? -0.18 : 0.18, isRight ? 0.25 : -0.25);
+            gClone.position.set(isRight ? 0.004 : -0.004, -0.004, -0.018);
             gClone.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
             handGrp.add(gClone);
         } else if (isKarambit && isRight) {
@@ -1178,20 +1186,25 @@ function buildCsTacticalArms(spec, team) {
 
         // Bilek + önkol (omuz noktasından el bileğine otomatik 3D IK borusu!)
         const armTube = new THREE.Group();
-        const sleeveGeo = new THREE.CylinderGeometry(0.038, 0.052, 1, 10);
+        const sleeveGeo = new THREE.CylinderGeometry(0.036, 0.054, 1, 24);
         sleeveGeo.rotateX(Math.PI / 2);
         const sleeveMesh = new THREE.Mesh(sleeveGeo, matSleeve);
         sleeveMesh.position.z = 0.5;
         armTube.add(sleeveMesh);
-        const cuffGeo = new THREE.CylinderGeometry(0.039, 0.041, 0.045, 10);
+        const cuffGeo = new THREE.CylinderGeometry(0.039, 0.041, 0.052, 24);
         cuffGeo.rotateX(Math.PI / 2);
         const cuffMesh = new THREE.Mesh(cuffGeo, matCuff);
-        cuffMesh.position.z = 0.08;
+        cuffMesh.position.z = 0.062;
         armTube.add(cuffMesh);
-        const wristGeo = new THREE.CylinderGeometry(0.031, 0.035, 0.075, 10);
+        const strapGeo = new THREE.CylinderGeometry(0.0415, 0.0415, 0.018, 24);
+        strapGeo.rotateX(Math.PI / 2);
+        const strapMesh = new THREE.Mesh(strapGeo, matKnuck);
+        strapMesh.position.z = 0.048;
+        armTube.add(strapMesh);
+        const wristGeo = new THREE.CylinderGeometry(0.031, 0.035, 0.058, 20);
         wristGeo.rotateX(Math.PI / 2);
-        const wristMesh = new THREE.Mesh(wristGeo, matSkin);
-        wristMesh.position.z = 0.035;
+        const wristMesh = new THREE.Mesh(wristGeo, matCuff);
+        wristMesh.position.z = 0.026;
         armTube.add(wristMesh);
 
         grp.add(handGrp);
@@ -2239,14 +2252,54 @@ function startFps(net) {
     }
     function _fetchCustomChars() {
         _loadKarakterTexPack();
-        if (!window._gloveGlbScene && !window._gloveGlbLoading && THREE.GLTFLoader) {
+        if (!window._gloveSinglePair && !window._gloveGlbLoading && THREE.GLTFLoader) {
             window._gloveGlbLoading = true;
             fetch("glove.glb").then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
                 .then((buf) => {
                     if (destroyed) return;
                     new THREE.GLTFLoader().parse(buf, "", (gltf) => {
                         if (destroyed) return;
-                        window._gloveGlbScene = gltf.scene;
+                        let srcMesh = null;
+                        gltf.scene.traverse((o) => { if (o.isMesh && !srcMesh) srcMesh = o; });
+                        if (srcMesh && srcMesh.geometry && srcMesh.geometry.attributes.position) {
+                            const g = srcMesh.geometry;
+                            const pos = g.attributes.position, norm = g.attributes.normal, uv = g.attributes.uv;
+                            const idx = g.index;
+                            const mkSide = (wantPosZ) => {
+                                const pArr = [], nArr = [], uArr = [];
+                                const triCount = idx ? (idx.count / 3) : (pos.count / 3);
+                                let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9;
+                                for (let t = 0; t < triCount; t++) {
+                                    const i0 = idx ? idx.getX(t * 3) : t * 3;
+                                    const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+                                    const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+                                    const az = (pos.getZ(i0) + pos.getZ(i1) + pos.getZ(i2)) / 3;
+                                    if (wantPosZ ? (az <= 0) : (az > 0)) continue;
+                                    const ids = [i0, i1, i2];
+                                    for (let k = 0; k < 3; k++) {
+                                        const vi = ids[k];
+                                        const x = pos.getX(vi), y = pos.getY(vi), z = pos.getZ(vi);
+                                        pArr.push(x, y, z);
+                                        if (x < minX) minX = x; if (x > maxX) maxX = x;
+                                        if (y < minY) minY = y; if (y > maxY) maxY = y;
+                                        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+                                        if (norm) nArr.push(norm.getX(vi), norm.getY(vi), norm.getZ(vi));
+                                        if (uv) uArr.push(uv.getX(vi), uv.getY(vi));
+                                    }
+                                }
+                                const cx = (minX + maxX) * 0.5, cy = (minY + maxY) * 0.5, cz = (minZ + maxZ) * 0.5;
+                                for (let i = 0; i < pArr.length; i += 3) { pArr[i] -= cx; pArr[i + 1] -= cy; pArr[i + 2] -= cz; }
+                                const ng = new THREE.BufferGeometry();
+                                ng.setAttribute("position", new THREE.Float32BufferAttribute(pArr, 3));
+                                if (nArr.length) ng.setAttribute("normal", new THREE.Float32BufferAttribute(nArr, 3));
+                                else ng.computeVertexNormals();
+                                if (uArr.length) ng.setAttribute("uv", new THREE.Float32BufferAttribute(uArr, 2));
+                                const mat = srcMesh.material ? srcMesh.material.clone() : new THREE.MeshStandardMaterial({ color: 0x6b705c, roughness: 0.72 });
+                                mat.side = THREE.DoubleSide;
+                                return new THREE.Mesh(ng, mat);
+                            };
+                            window._gloveSinglePair = { right: mkSide(true), left: mkSide(false) };
+                        }
                         window._gloveGlbLoading = false;
                         if (self && FPS_WEAPONS[self.cur]) buildGunModel(FPS_WEAPONS[self.cur]);
                     }, () => { window._gloveGlbLoading = false; });
