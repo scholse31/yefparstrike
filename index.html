@@ -1075,7 +1075,7 @@ function getEmbeddedFpsWeaponOnly(rigKey, targetLen) {
 function buildCsTacticalArms(spec, team) {
     const grp = new THREE.Group();
     const kTex = window._karakterTexMap || {};
-    const rawSleeveTex = team === 0 ? (kTex["sleeves"] || kTex["mp_eastern_lerch_shirt_velcro"] || null) : (kTex["top_boss_shturman"] || kTex["sleeves"] || null);
+    const rawSleeveTex = kTex["sleeves"] || kTex["mp_eastern_lerch_shirt_velcro"] || null;
     let sleeveTex = rawSleeveTex;
     if (rawSleeveTex) {
         rawSleeveTex.wrapS = THREE.RepeatWrapping;
@@ -1107,11 +1107,11 @@ function buildCsTacticalArms(spec, team) {
             // Tek eldiven (z>0 / z<0 ayrılmış gerçek 3D sağ ve sol taktik eldiven, bilek=+Z, parmaklar=-Z!)
             const gSrc = isRight ? window._gloveSinglePair.right : window._gloveSinglePair.left;
             const gClone = gSrc.clone(true);
-            const gSc = isKarambit ? 0.125 : 0.132;
+            const gSc = isKarambit ? 0.195 : 0.168;
             gClone.scale.setScalar(gSc);
             // +Y bilek -> +Z (kola bağlanır), -Y parmaklar -> -Z (silahı kavrar)
-            gClone.rotation.set(Math.PI / 2, isRight ? -0.18 : 0.18, isRight ? 0.25 : -0.25);
-            gClone.position.set(isRight ? 0.004 : -0.004, -0.004, -0.018);
+            gClone.rotation.set(Math.PI / 2, isRight ? -0.14 : 0.14, isRight ? 0.22 : -0.22);
+            gClone.position.set(isRight ? 0.002 : -0.002, 0.004, -0.022);
             gClone.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
             handGrp.add(gClone);
         } else if (isKarambit && isRight) {
@@ -2971,12 +2971,12 @@ function startFps(net) {
 
         // Her silaha ve bıçağa özel kesin sağ/sol el kavrama koordinatları!
         const WEAPON_ARM_SPECS = {
-            ak47:      { rPos: new THREE.Vector3(0.015, -0.095, -0.04),  rRot: [0.22, 0.0, 0.0],   lPos: new THREE.Vector3(-0.025, -0.045, -0.34), lRot: [0.15, 0.35, -0.55], magPos: new THREE.Vector3(-0.01, -0.18, -0.22) },
-            m4a1s:     { rPos: new THREE.Vector3(0.015, -0.090, -0.04),  rRot: [0.20, 0.0, 0.0],   lPos: new THREE.Vector3(-0.025, -0.040, -0.34), lRot: [0.15, 0.35, -0.55], magPos: new THREE.Vector3(-0.01, -0.17, -0.20) },
-            awp:       { rPos: new THREE.Vector3(0.015, -0.085, -0.02),  rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.025, -0.045, -0.38), lRot: [0.15, 0.35, -0.55], magPos: new THREE.Vector3(-0.01, -0.16, -0.22), boltPos: new THREE.Vector3(0.07, 0.05, -0.06) },
-            deagle:    { rPos: new THREE.Vector3(0.010, -0.075, -0.04),  rRot: [0.24, 0.0, 0.0],   lPos: new THREE.Vector3(-0.032, -0.082, -0.06), lRot: [0.24, 0.25, -0.15], magPos: new THREE.Vector3(0.0, -0.22, -0.04) },
-            mp9:       { rPos: new THREE.Vector3(0.015, -0.085, -0.02),  rRot: [0.20, 0.0, 0.0],   lPos: new THREE.Vector3(-0.020, -0.075, -0.24), lRot: [0.18, 0.28, -0.30], magPos: new THREE.Vector3(-0.01, -0.18, -0.14) },
-            xm1014:    { rPos: new THREE.Vector3(0.015, -0.090, -0.03),  rRot: [0.22, 0.0, 0.0],   lPos: new THREE.Vector3(-0.025, -0.050, -0.34), lRot: [0.15, 0.35, -0.55], magPos: new THREE.Vector3(-0.01, -0.14, -0.24) },
+            ak47:      { rPos: new THREE.Vector3(0.002, -0.062, -0.085), rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.004, -0.022, -0.37), lRot: [0.12, 0.25, -0.45], magPos: new THREE.Vector3(-0.01, -0.18, -0.22) },
+            m4a1s:     { rPos: new THREE.Vector3(0.002, -0.062, -0.080), rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.004, -0.022, -0.36), lRot: [0.12, 0.25, -0.45], magPos: new THREE.Vector3(-0.01, -0.17, -0.20) },
+            awp:       { rPos: new THREE.Vector3(0.004, -0.060, -0.065), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(-0.004, -0.026, -0.40), lRot: [0.12, 0.25, -0.45], magPos: new THREE.Vector3(-0.01, -0.16, -0.22), boltPos: new THREE.Vector3(0.07, 0.05, -0.06) },
+            deagle:    { rPos: new THREE.Vector3(0.002, -0.056, -0.065), rRot: [0.20, 0.0, 0.0],   lPos: new THREE.Vector3(-0.018, -0.062, -0.08), lRot: [0.20, 0.20, -0.12], magPos: new THREE.Vector3(0.0, -0.22, -0.04) },
+            mp9:       { rPos: new THREE.Vector3(0.004, -0.062, -0.055), rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.006, -0.052, -0.26), lRot: [0.14, 0.22, -0.26], magPos: new THREE.Vector3(-0.01, -0.18, -0.14) },
+            xm1014:    { rPos: new THREE.Vector3(0.002, -0.064, -0.075), rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.004, -0.028, -0.36), lRot: [0.12, 0.25, -0.45], magPos: new THREE.Vector3(-0.01, -0.14, -0.24) },
             knife:     { rPos: new THREE.Vector3(0.015, -0.055, -0.06),  rRot: [0.12, 0.10, -0.35], lPos: null, isKnife: true },
         };
         const spec = WEAPON_ARM_SPECS[w.id] || WEAPON_ARM_SPECS.ak47;
@@ -3022,7 +3022,7 @@ function startFps(net) {
                     knOk = true;
                 }
             } else if (selectedKnife === "karambit") {
-                const knModel = getEmbeddedFbxWeapon("karambit", 0.36, true);
+                const knModel = getEmbeddedFbxWeapon("karambit", 0.30, true);
                 if (knModel) {
                     _applyKnifeTexture(knModel, "karambit");
                     // Gerçek CS2 Yatay Karambit: yuvarlak halka SOLDA (-X, işaret parmağında), keskin hilal namlu SAĞA (+X) ve öne (-Z) yatay!
