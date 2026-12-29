@@ -1110,8 +1110,11 @@ function buildCsTacticalArms(spec, team) {
             const gSc = isKarambit ? 0.195 : 0.168;
             gClone.scale.setScalar(gSc);
             // +Y bilek -> +Z (kola bağlanır), -Y parmaklar -> -Z (silahı kavrar)
-            gClone.rotation.set(Math.PI / 2, isRight ? -0.14 : 0.14, isRight ? 0.22 : -0.22);
-            gClone.position.set(isRight ? 0.002 : -0.002, 0.004, -0.022);
+            // Silahlarda: sağ el dikey kabza tutuşu (-1.05), sol el avuç yukarı kundak kavrama (+1.65); Karambitte yatay tutuş
+            const gRotZ = isKarambit ? 0.22 : (isRight ? -1.05 : 1.65);
+            const gRotY = isKarambit ? -0.14 : (isRight ? -0.08 : 0.22);
+            gClone.rotation.set(Math.PI / 2, gRotY, gRotZ);
+            gClone.position.set(isRight ? 0.002 : -0.002, isKarambit ? 0.004 : -0.004, -0.020);
             gClone.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
             handGrp.add(gClone);
         } else if (isKarambit && isRight) {
@@ -2971,12 +2974,12 @@ function startFps(net) {
 
         // Her silaha ve bıçağa özel kesin sağ/sol el kavrama koordinatları!
         const WEAPON_ARM_SPECS = {
-            ak47:      { rPos: new THREE.Vector3(0.002, -0.062, -0.085), rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.004, -0.022, -0.37), lRot: [0.12, 0.25, -0.45], magPos: new THREE.Vector3(-0.01, -0.18, -0.22) },
-            m4a1s:     { rPos: new THREE.Vector3(0.002, -0.062, -0.080), rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.004, -0.022, -0.36), lRot: [0.12, 0.25, -0.45], magPos: new THREE.Vector3(-0.01, -0.17, -0.20) },
-            awp:       { rPos: new THREE.Vector3(0.004, -0.060, -0.065), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(-0.004, -0.026, -0.40), lRot: [0.12, 0.25, -0.45], magPos: new THREE.Vector3(-0.01, -0.16, -0.22), boltPos: new THREE.Vector3(0.07, 0.05, -0.06) },
-            deagle:    { rPos: new THREE.Vector3(0.002, -0.056, -0.065), rRot: [0.20, 0.0, 0.0],   lPos: new THREE.Vector3(-0.018, -0.062, -0.08), lRot: [0.20, 0.20, -0.12], magPos: new THREE.Vector3(0.0, -0.22, -0.04) },
-            mp9:       { rPos: new THREE.Vector3(0.004, -0.062, -0.055), rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.006, -0.052, -0.26), lRot: [0.14, 0.22, -0.26], magPos: new THREE.Vector3(-0.01, -0.18, -0.14) },
-            xm1014:    { rPos: new THREE.Vector3(0.002, -0.064, -0.075), rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.004, -0.028, -0.36), lRot: [0.12, 0.25, -0.45], magPos: new THREE.Vector3(-0.01, -0.14, -0.24) },
+            ak47:      { rPos: new THREE.Vector3(0.014, -0.052, -0.095), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.008, -0.044, -0.39),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.18, -0.22) },
+            m4a1s:     { rPos: new THREE.Vector3(0.014, -0.052, -0.090), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.006, -0.042, -0.38),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.17, -0.20) },
+            awp:       { rPos: new THREE.Vector3(0.014, -0.052, -0.075), rRot: [0.14, 0.0, 0.0],   lPos: new THREE.Vector3(0.006, -0.044, -0.42),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.16, -0.22), boltPos: new THREE.Vector3(0.07, 0.05, -0.06) },
+            deagle:    { rPos: new THREE.Vector3(0.012, -0.050, -0.070), rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.010, -0.060, -0.09), lRot: [0.16, 0.18, 0.0],   magPos: new THREE.Vector3(0.0, -0.22, -0.04) },
+            mp9:       { rPos: new THREE.Vector3(0.014, -0.054, -0.065), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.004, -0.056, -0.28),  lRot: [0.10, 0.14, 0.0],   magPos: new THREE.Vector3(-0.01, -0.18, -0.14) },
+            xm1014:    { rPos: new THREE.Vector3(0.014, -0.054, -0.085), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.006, -0.046, -0.38),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.14, -0.24) },
             knife:     { rPos: new THREE.Vector3(0.015, -0.055, -0.06),  rRot: [0.12, 0.10, -0.35], lPos: null, isKnife: true },
         };
         const spec = WEAPON_ARM_SPECS[w.id] || WEAPON_ARM_SPECS.ak47;
