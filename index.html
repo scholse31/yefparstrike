@@ -1295,7 +1295,8 @@ function buildFbxMapIntoScene(rawObj, mapGroup, solids, targetSpan) {
             o.visible = false;
             return;
         }
-        const isFlatGround = nm === "plane" || (tmpSz.y < 0.08 * Math.max(tmpSz.x, tmpSz.z) && Math.max(tmpSz.x, tmpSz.z) > 15);
+        const maxH = Math.max(tmpSz.x, tmpSz.z);
+        const isFlatGround = (tmpSz.y < 0.03 * maxH && maxH > 15);
         if (isFlatGround) {
             if (nm === "plane" && planeY === null) planeY = tmpBox.max.y;
             o.visible = false;
@@ -1311,9 +1312,9 @@ function buildFbxMapIntoScene(rawObj, mapGroup, solids, targetSpan) {
     arenaBox.getSize(size); arenaBox.getCenter(center);
     const horiz = Math.max(size.x, size.z, 0.001);
     const sc = (targetSpan || 76) / horiz;
-    // Gerçek zemin seviyesi: Plane varsa onun Y'si, yoksa binaların %30 yüzdelik tabanı (tek bir derin sütun kaleyi havaya kaldırmaz!)
+    // Gerçek zemin seviyesi: düz Plane varsa onun Y'si, yoksa en alttaki taban (%5 yüzdelik -> arena yere 0'a oturur!)
     minYs.sort((a, b) => a - b);
-    const groundY = planeY !== null ? planeY : (minYs.length ? minYs[Math.floor(minYs.length * 0.30)] : arenaBox.min.y);
+    const groundY = planeY !== null ? planeY : (minYs.length ? minYs[Math.floor(minYs.length * 0.05)] : arenaBox.min.y);
     const holder = new THREE.Group();
     holder.scale.setScalar(sc);
     holder.position.set(-center.x * sc, -groundY * sc, -center.z * sc);
@@ -1330,6 +1331,8 @@ function buildFbxMapIntoScene(rawObj, mapGroup, solids, targetSpan) {
         mb.getSize(ms);
         if (!isFinite(ms.x) || !isFinite(ms.y) || !isFinite(ms.z) || !isFinite(mb.min.x)) return;
         if (ms.y < 0.25 && (ms.x > 18 || ms.z > 18)) return;
+        // Tüm haritayı kaplayan içi boş dış kabuk mesh'lerini (Plane/Plane001) tek dolu AABB yapma
+        if (ms.x > (targetSpan || 76) * 0.55 && ms.z > (targetSpan || 76) * 0.55) return;
         if (ms.x < 0.12 && ms.z < 0.12) return;
         if (mb.max.y <= 0.15) return;
         solids.push({
