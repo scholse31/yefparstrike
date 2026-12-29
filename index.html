@@ -2706,6 +2706,10 @@ function buildFbxMapIntoScene(rawObj, mapGroup, solids, targetSpan) {
         const nm = (o.name || "").toLowerCase();
         tmpBox.setFromObject(o);
         tmpBox.getSize(tmpSz);
+        if (!isFinite(tmpSz.x) || !isFinite(tmpSz.y) || !isFinite(tmpSz.z) || !isFinite(tmpBox.min.x) || !isFinite(tmpBox.min.y)) {
+            o.visible = false;
+            return;
+        }
         const isFlatGround = nm === "plane" || (tmpSz.y < 0.08 * Math.max(tmpSz.x, tmpSz.z) && Math.max(tmpSz.x, tmpSz.z) > 15);
         if (isFlatGround) {
             o.visible = false; // Dev boş gri düzlemi gizle (zaten kendi 3D zeminimiz var)
@@ -2734,6 +2738,7 @@ function buildFbxMapIntoScene(rawObj, mapGroup, solids, targetSpan) {
         if (!o.isMesh || !o.visible || !o.geometry) return;
         mb.setFromObject(o);
         mb.getSize(ms);
+        if (!isFinite(ms.x) || !isFinite(ms.y) || !isFinite(ms.z) || !isFinite(mb.min.x)) return;
         if (ms.y < 0.25 && (ms.x > 18 || ms.z > 18)) return;
         if (ms.x < 0.12 && ms.z < 0.12) return;
         if (mb.max.y <= 0.15) return;
@@ -3905,8 +3910,13 @@ function startFps(net) {
             if (selectedKnife === "butterfly") {
                 knModel = getEmbeddedObjButterfly(0.35);
             } else if (selectedKnife === "karambit") {
-                knModel = getEmbeddedFbxWeapon("karambit", 0.30, true);
-                if (knModel) { _applyKnifeTexture(knModel, "karambit"); knModel.rotation.y = Math.PI; knModel.position.z = -0.02; }
+                knModel = getEmbeddedFbxWeapon("karambit", 0.32, true);
+                if (knModel) {
+                    _applyKnifeTexture(knModel, "karambit");
+                    // CS2 Karambit reverse-grip: kavisli pençe ileri-aşağı bakar, Ruby yüzü kameraya açılı durur, halka avuç arkasında
+                    knModel.rotation.set(0.35, Math.PI + 0.22, -0.58);
+                    knModel.position.set(0.01, -0.015, -0.03);
+                }
             } else {
                 knModel = getEmbeddedFbxWeapon("bayonet", 0.38, true);
                 if (knModel) _applyKnifeTexture(knModel, "bayonet");
