@@ -1109,12 +1109,10 @@ function buildCsTacticalArms(spec, team) {
             const gClone = gSrc.clone(true);
             const gSc = isKarambit ? 0.195 : 0.168;
             gClone.scale.setScalar(gSc);
-            // +Y bilek -> +Z (kola bağlanır), -Y parmaklar -> -Z (silahı kavrar)
-            // Silahlarda: sağ el dikey kabza tutuşu (-1.05), sol el avuç yukarı kundak kavrama (+1.65); Karambitte yatay tutuş
-            const gRotZ = isKarambit ? 0.22 : (isRight ? -1.05 : 1.65);
-            const gRotY = isKarambit ? -0.14 : (isRight ? -0.08 : 0.22);
-            gClone.rotation.set(Math.PI / 2, gRotY, gRotZ);
-            gClone.position.set(isRight ? 0.002 : -0.002, isKarambit ? 0.004 : -0.004, -0.020);
+            // +Y bilek -> +Z (kola tam düz bağlanır), -Y parmaklar -> -Z; yerel Y ekseninde çevirme bileği asla yana kırmaz!
+            const gRoll = isKarambit ? 0.20 : (isRight ? -1.20 : 2.35);
+            gClone.rotation.set(Math.PI / 2, gRoll, 0);
+            gClone.position.set(isRight ? 0.002 : 0.000, isKarambit ? 0.004 : -0.002, -0.022);
             gClone.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
             handGrp.add(gClone);
         } else if (isKarambit && isRight) {
