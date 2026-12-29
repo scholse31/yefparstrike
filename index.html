@@ -1097,7 +1097,16 @@ function buildCsTacticalArms(spec, team) {
         if (gripRot) handGrp.rotation.set(gripRot[0], gripRot[1], gripRot[2]);
 
         const side = isRight ? 1 : -1;
-        if (isKarambit && isRight) {
+        if (window._gloveGlbScene) {
+            // Gerçek 3D taktik savaş eldiveni (glove.glb — 20.265 vertex, kendi PBR dokusuyla!)
+            const gClone = window._gloveGlbScene.clone(true);
+            const gSc = isKarambit ? 0.115 : 0.112;
+            gClone.scale.set(isRight ? gSc : -gSc, gSc, gSc);
+            gClone.rotation.set(0.15, isRight ? 0.08 : -0.08, isRight ? -0.12 : 0.12);
+            gClone.position.set(0, -0.008, -0.012);
+            gClone.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
+            handGrp.add(gClone);
+        } else if (isKarambit && isRight) {
             // Karambit özel eli: avuç geride ve ince (kabza/halka içinde kaybolmaz), 4 parmak TEK TEK ayrık!
             const palm = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.036, 0.056), matGlove);
             palm.position.set(0.002, -0.004, 0.022);
@@ -2230,6 +2239,20 @@ function startFps(net) {
     }
     function _fetchCustomChars() {
         _loadKarakterTexPack();
+        if (!window._gloveGlbScene && !window._gloveGlbLoading && THREE.GLTFLoader) {
+            window._gloveGlbLoading = true;
+            fetch("glove.glb").then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+                .then((buf) => {
+                    if (destroyed) return;
+                    new THREE.GLTFLoader().parse(buf, "", (gltf) => {
+                        if (destroyed) return;
+                        window._gloveGlbScene = gltf.scene;
+                        window._gloveGlbLoading = false;
+                        if (self && FPS_WEAPONS[self.cur]) buildGunModel(FPS_WEAPONS[self.cur]);
+                    }, () => { window._gloveGlbLoading = false; });
+                })
+                .catch(() => { window._gloveGlbLoading = false; });
+        }
         fetch("ct_shadow.fbx").then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
             .then((buf) => { if (!destroyed) { ctShadowBuf = buf; for (const id in others) attachCustomChar(others[id]); } })
             .catch(() => {});
@@ -2282,10 +2305,10 @@ function startFps(net) {
                     else if (/L_UpperArm$/i.test(bn)) vb.lArms.push(obj);
                     else if (/L_Forearm$/i.test(bn)) vb.lFores.push(obj);
                     else if (/L_Hand$/i.test(bn)) vb.lHands.push(obj);
-                    else if (/R_Thigh$/i.test(bn)) vb.rThighs.push(obj);
-                    else if (/L_Thigh$/i.test(bn)) vb.lThighs.push(obj);
-                    else if (/R_Calf$/i.test(bn)) vb.rCalves.push(obj);
-                    else if (/L_Calf$/i.test(bn)) vb.lCalves.push(obj);
+                    else if (/R_Thigh$/i.test(bn)) { obj.userData._restQ = obj.quaternion.clone(); vb.rThighs.push(obj); }
+                    else if (/L_Thigh$/i.test(bn)) { obj.userData._restQ = obj.quaternion.clone(); vb.lThighs.push(obj); }
+                    else if (/R_Calf$/i.test(bn))  { obj.userData._restQ = obj.quaternion.clone(); vb.rCalves.push(obj); }
+                    else if (/L_Calf$/i.test(bn))  { obj.userData._restQ = obj.quaternion.clone(); vb.lCalves.push(obj); }
                 }
                 if (obj.isMesh && obj.visible) {
                     obj.castShadow = true; obj.receiveShadow = true;
@@ -4624,13 +4647,22 @@ function startFps(net) {
                     const moving = o.spd > 0.35;
                     if (moving) ch.walkT += dt * (4.2 + o.spd * 1.45);
                     const amp = moving ? clamp(o.spd / 4.4, 0.15, 1.0) : 0;
-                    const sw = Math.sin(ch.walkT) * amp * 0.55;
-                    const kneeR = Math.max(0, -Math.sin(ch.walkT)) * amp * 0.65;
-                    const kneeL = Math.max(0, Math.sin(ch.walkT)) * amp * 0.65;
-                    for (let i = 0; i < vb.rThighs.length; i++) vb.rThighs[i].rotation.z = sw;
-                    for (let i = 0; i < vb.lThighs.length; i++) vb.lThighs[i].rotation.z = -sw;
-                    for (let i = 0; i < vb.rCalves.length; i++) vb.rCalves[i].rotation.z = -kneeR;
-                    for (let i = 0; i < vb.lCalves.length; i++) vb.lCalves[i].rotation.z = -kneeL;
+                    const sw = Math.sin(ch.walkT) * amp * 0.42;
+                    const kneeR = Math.max(0, -Math.sin(ch.walkT)) * amp * 0.48;
+                    const kneeL = Math.max(0, Math.sin(ch.walkT)) * amp * 0.48;
+                    // Başlangıç (restQ) rotasyonunun ÜZERİNE küçük göreceli adım açısı uygula -> bacaklar asla ters dönmez!
+                    const _qStep = new THREE.Quaternion(), _axZ = new THREE.Vector3(0, 0, 1);
+                    const applyRel = (arr, ang) => {
+                        _qStep.setFromAxisAngle(_axZ, ang);
+                        for (let i = 0; i < arr.length; i++) {
+                            const b = arr[i];
+                            if (b.userData._restQ) b.quaternion.copy(b.userData._restQ).multiply(_qStep);
+                        }
+                    };
+                    applyRel(vb.rThighs, sw);
+                    applyRel(vb.lThighs, -sw);
+                    applyRel(vb.rCalves, -kneeR);
+                    applyRel(vb.lCalves, -kneeL);
 
                     const isKn = (o.w === KNIFE_IDX);
                     const isPis = (o.w === 1);
