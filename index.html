@@ -2475,55 +2475,135 @@ function getEmbeddedFbxWeapon(key, targetLen, isKnife) {
         return null;
     }
 }
-// FpsGlock.fbx / FpsAKM.fbx / RiggedFpsArms.fbx yükleyici:
-// - FBXLoader nokta (.) karakterlerini sildiği için kemikler normalize isimle aranır
-// - SkinnedMesh.clone(true) iskeleti bozduğu için taze parse edilir (<2ms)
-// - Ham rig +X'e (sağa) baktığı için inner.rotation.y = Math.PI / 2 ile TAM İLERİ (-Z) çevrilir!
-function getEmbeddedFpsRig(rigKey, targetLen, teamColHex) {
+// FpsAKM.fbx / FpsGlock.fbx içinden SADECE gerçek 3D silah modelini (AKM_model / Glock19) çıkarır, açık avuç ArmModel'i gizler
+function getEmbeddedFpsWeaponOnly(rigKey, targetLen) {
     if (!window.THREE || !THREE.FBXLoader || !EMBEDDED_FBX_MODELS[rigKey]) return null;
     try {
-        const loader = new THREE.FBXLoader();
-        const raw = loader.parse(_b64ToArrayBuffer(EMBEDDED_FBX_MODELS[rigKey]), "");
-        _styleFbxMaterials(raw, false, teamColHex, false);
-        raw.updateMatrixWorld(true);
+        if (!_fbxParsedCache[rigKey + "_gunonly"]) {
+            const loader = new THREE.FBXLoader();
+            const raw = loader.parse(_b64ToArrayBuffer(EMBEDDED_FBX_MODELS[rigKey]), "");
+            raw.traverse((o) => {
+                if (o.isMesh && o.name && /armmodel/i.test(o.name)) o.visible = false;
+            });
+            _styleFbxMaterials(raw, false, 0x1e3a5f, false);
+            raw.updateMatrixWorld(true);
 
-        const wrap = new THREE.Group();
-        const inner = new THREE.Group();
-        wrap.add(inner);
-        inner.add(raw);
+            const wrap = new THREE.Group();
+            const inner = new THREE.Group();
+            wrap.add(inner);
+            inner.add(raw);
+            // Ham FBX +X'e bakıyor -> +90° Y ile namlu tam ileri (-Z)!
+            inner.rotation.y = Math.PI / 2;
+            wrap.updateMatrixWorld(true);
 
-        // Ham FBX +X (sağ) yönüne bakıyor -> +90° Y (+Math.PI / 2) ile TAM İLERİ (-Z)!
-        inner.rotation.y = Math.PI / 2;
-        wrap.updateMatrixWorld(true);
-
-        // Kemik doğrulaması (noktasız isimlerle): Hand.R mutlaka UpperArm.R'nin önünde (hp.z < sp.z) olmalı
-        let shBone = null, hdBone = null;
-        raw.traverse((o) => {
-            if (!o.name) return;
-            const norm = o.name.replace(/[^a-z0-9]/gi, "").toLowerCase();
-            if (norm.startsWith("upperarmr")) shBone = o;
-            else if (norm.startsWith("handr")) hdBone = o;
-        });
-        if (shBone && hdBone) {
-            const sp = new THREE.Vector3(), hp = new THREE.Vector3();
-            shBone.getWorldPosition(sp);
-            hdBone.getWorldPosition(hp);
-            if (hp.z > sp.z) {
-                inner.rotation.y += Math.PI;
-                wrap.updateMatrixWorld(true);
-            }
+            // Sadece görünür silah mesh'lerinin bounding box'ını ölç
+            const box = new THREE.Box3();
+            const tb = new THREE.Box3();
+            raw.traverse((o) => {
+                if (o.isMesh && o.visible) { tb.setFromObject(o); box.union(tb); }
+            });
+            const size = new THREE.Vector3(), center = new THREE.Vector3();
+            box.getSize(size); box.getCenter(center);
+            const scale = 1.0 / Math.max(size.x, size.y, size.z, 0.001);
+            inner.scale.multiplyScalar(scale);
+            inner.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+            _fbxParsedCache[rigKey + "_gunonly"] = wrap;
         }
-
-        const box = new THREE.Box3().setFromObject(wrap);
-        const size = new THREE.Vector3(), center = new THREE.Vector3();
-        box.getSize(size); box.getCenter(center);
-        const scale = (targetLen || 0.74) / Math.max(size.x, size.y, size.z, 0.001);
-        inner.scale.multiplyScalar(scale);
-        inner.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
-        return wrap;
+        const clone = _fbxParsedCache[rigKey + "_gunonly"].clone(true);
+        clone.scale.setScalar(targetLen || 0.72);
+        return clone;
     } catch (e) {
         return null;
     }
+}
+
+// Her silaha özel kavrama noktalarına kilitli CS2 Taktik Kollar + Kapalı Yumruk/Tetik Eldivenleri!
+// rGrip: sağ elin kabza/sap koordinatı, lGrip: sol elin kundak/destek koordinatı (bıçaklarda null -> sol kol aşağıda)
+function buildCsTacticalArms(spec, team) {
+    const grp = new THREE.Group();
+    const matSleeve = new THREE.MeshStandardMaterial({ color: team === 0 ? 0x1e3a5f : 0x5c1f24, roughness: 0.85, metalness: 0.05 });
+    const matCuff   = new THREE.MeshStandardMaterial({ color: 0x141820, roughness: 0.80, metalness: 0.10 });
+    const matSkin   = new THREE.MeshStandardMaterial({ color: 0xd8a882, roughness: 0.78, metalness: 0.02 });
+    const matGlove  = new THREE.MeshStandardMaterial({ color: 0x242a34, roughness: 0.72, metalness: 0.18 });
+    const matKnuck  = new THREE.MeshStandardMaterial({ color: 0x12151c, roughness: 0.50, metalness: 0.45 });
+
+    function makeHandAndArm(isRight, shoulderPos, gripPos, gripRot, isFist) {
+        const handGrp = new THREE.Group();
+        handGrp.position.copy(gripPos);
+        if (gripRot) handGrp.rotation.set(gripRot[0], gripRot[1], gripRot[2]);
+
+        // Avuç içi (eldivenli)
+        const palm = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.066, 0.082), matGlove);
+        palm.position.set(0, 0, 0);
+        handGrp.add(palm);
+        // Eklem koruması (karbon taktik eldiven sırtı)
+        const knuck = new THREE.Mesh(new THREE.BoxGeometry(0.070, 0.022, 0.032), matKnuck);
+        knuck.position.set(0, 0.026, -0.024);
+        handGrp.add(knuck);
+
+        // Kapalı sarılı parmaklar (kabzayı / bıçak sapını 100% sarar!)
+        const side = isRight ? 1 : -1;
+        for (let fi = 0; fi < 3; fi++) {
+            const f1 = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.017, 0.044), matGlove);
+            f1.position.set(-side * 0.028, 0.008 - fi * 0.019, -0.030);
+            f1.rotation.y = side * 0.85;
+            handGrp.add(f1);
+            const tip = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.015, 0.024), matSkin);
+            tip.position.set(-side * 0.040, 0.008 - fi * 0.019, -0.012);
+            tip.rotation.y = side * 1.45;
+            handGrp.add(tip);
+        }
+        // İşaret parmağı (silahta tetiğe uzanır, bıçakta yumrukta kıvrılır)
+        const idxFinger = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, isFist ? 0.042 : 0.056), matGlove);
+        idxFinger.position.set(-side * 0.022, 0.022, isFist ? -0.032 : -0.052);
+        idxFinger.rotation.y = isFist ? side * 0.85 : side * 0.25;
+        handGrp.add(idxFinger);
+        // Başparmak (kabzanın üstünden sarar)
+        const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.048), matSkin);
+        thumb.position.set(-side * 0.026, 0.030, -0.012);
+        thumb.rotation.set(0.25, side * 0.65, -side * 0.35);
+        handGrp.add(thumb);
+
+        // Bilek + önkol (omuz noktasından el bileğine otomatik 3D IK borusu!)
+        const armTube = new THREE.Group();
+        const sleeveGeo = new THREE.CylinderGeometry(0.038, 0.052, 1, 10);
+        sleeveGeo.rotateX(Math.PI / 2);
+        const sleeveMesh = new THREE.Mesh(sleeveGeo, matSleeve);
+        sleeveMesh.position.z = 0.5;
+        armTube.add(sleeveMesh);
+        const cuffGeo = new THREE.CylinderGeometry(0.039, 0.041, 0.045, 10);
+        cuffGeo.rotateX(Math.PI / 2);
+        const cuffMesh = new THREE.Mesh(cuffGeo, matCuff);
+        cuffMesh.position.z = 0.08;
+        armTube.add(cuffMesh);
+        const wristGeo = new THREE.CylinderGeometry(0.031, 0.035, 0.075, 10);
+        wristGeo.rotateX(Math.PI / 2);
+        const wristMesh = new THREE.Mesh(wristGeo, matSkin);
+        wristMesh.position.z = 0.035;
+        armTube.add(wristMesh);
+
+        grp.add(handGrp);
+        grp.add(armTube);
+
+        function syncArm() {
+            const wristPos = handGrp.position.clone().add(new THREE.Vector3(0, -0.008, 0.042));
+            const dist = Math.max(0.08, wristPos.distanceTo(shoulderPos));
+            armTube.position.copy(wristPos);
+            armTube.lookAt(shoulderPos);
+            sleeveMesh.scale.set(1, 1, dist);
+            sleeveMesh.position.z = dist * 0.5;
+        }
+        syncArm();
+        return { handGrp, armTube, basePos: gripPos.clone(), baseRot: gripRot ? gripRot.slice() : [0, 0, 0], syncArm };
+    }
+
+    const rHand = makeHandAndArm(true, new THREE.Vector3(0.30, -0.34, 0.36), spec.rPos, spec.rRot, !!spec.isKnife);
+    const lHand = spec.lPos
+        ? makeHandAndArm(false, new THREE.Vector3(-0.36, -0.34, 0.34), spec.lPos, spec.lRot, false)
+        : null;
+
+    grp.traverse((o) => { o.castShadow = false; o.frustumCulled = false; });
+    return { grp, rHand, lHand };
 }
 // Butterfly FBX'teki ayrı 'Left Handle', 'Right Handle' ve 'Blade' mesh'lerini menteşeli pivotlara ayır
 function buildArticulatedButterflyFbx(targetLen) {
@@ -3639,7 +3719,7 @@ function startFps(net) {
     // ---------- CS2 SİLAH & BIÇAK VIEWMODEL FABRİKASI (Eldivenli FPS Elleri + Karambit/Kelebek/Stiletto) ----------
     const vm = new THREE.Group();
     camera.add(vm);
-    let vmGun = null, vmKnifeParts = null, vmRig = null, vmRigBones = null, vmAttachedObj = null, vmAttachOff = null;
+    let vmGun = null, vmKnifeParts = null, vmArms = null, vmCurSpec = null;
     const muzzle = new THREE.Mesh(
         new THREE.PlaneGeometry(0.24, 0.24),
         new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
@@ -3654,7 +3734,7 @@ function startFps(net) {
         if (vmGun) vm.remove(vmGun);
         vmGun = new THREE.Group();
         vmKnifeParts = null;
-        vmRig = null; vmRigBones = null; vmAttachedObj = null; vmAttachOff = null;
+        vmArms = null; vmCurSpec = null;
 
         const matBody = new THREE.MeshStandardMaterial({ color: 0x1b1f27, roughness: 0.36, metalness: 0.82 });
         const matSteel = new THREE.MeshStandardMaterial({ color: 0x3b4250, roughness: 0.26, metalness: 0.90 });
@@ -3684,83 +3764,83 @@ function startFps(net) {
         const B = (a, b, c) => new THREE.BoxGeometry(a, b, c);
         const C = (r, h, s) => new THREE.CylinderGeometry(r, r, h, s || 10);
 
-        // 1) Tam FPS Rigli Silahlar: AK-47 -> FpsAKM.fbx, Glock-19 -> FpsGlock.fbx (silah + 3D FPS elleri birlikte!)
-        const teamSleeveHex = myTeam === 0 ? 0x1e3a5f : 0x5c1f24;
+        // Her silaha ve bıçağa özel kesin sağ/sol el kavrama koordinatları!
+        const WEAPON_ARM_SPECS = {
+            ak47:      { rPos: new THREE.Vector3(0.015, -0.095, -0.04),  rRot: [0.22, 0.0, 0.0],   lPos: new THREE.Vector3(-0.025, -0.045, -0.34), lRot: [0.15, 0.35, -0.55], magPos: new THREE.Vector3(-0.01, -0.18, -0.22) },
+            m4a1s:     { rPos: new THREE.Vector3(0.015, -0.090, -0.04),  rRot: [0.20, 0.0, 0.0],   lPos: new THREE.Vector3(-0.025, -0.040, -0.34), lRot: [0.15, 0.35, -0.55], magPos: new THREE.Vector3(-0.01, -0.17, -0.20) },
+            awp:       { rPos: new THREE.Vector3(0.015, -0.085, -0.02),  rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.025, -0.045, -0.38), lRot: [0.15, 0.35, -0.55], magPos: new THREE.Vector3(-0.01, -0.16, -0.22), boltPos: new THREE.Vector3(0.07, 0.05, -0.06) },
+            deagle:    { rPos: new THREE.Vector3(0.010, -0.075, -0.04),  rRot: [0.24, 0.0, 0.0],   lPos: new THREE.Vector3(-0.032, -0.082, -0.06), lRot: [0.24, 0.25, -0.15], magPos: new THREE.Vector3(0.0, -0.22, -0.04) },
+            mp9:       { rPos: new THREE.Vector3(0.015, -0.085, -0.02),  rRot: [0.20, 0.0, 0.0],   lPos: new THREE.Vector3(-0.020, -0.075, -0.24), lRot: [0.18, 0.28, -0.30], magPos: new THREE.Vector3(-0.01, -0.18, -0.14) },
+            xm1014:    { rPos: new THREE.Vector3(0.015, -0.090, -0.03),  rRot: [0.22, 0.0, 0.0],   lPos: new THREE.Vector3(-0.025, -0.050, -0.34), lRot: [0.15, 0.35, -0.55], magPos: new THREE.Vector3(-0.01, -0.14, -0.24) },
+            knife:     { rPos: new THREE.Vector3(0.015, -0.055, -0.06),  rRot: [0.12, 0.10, -0.35], lPos: null, isKnife: true },
+        };
+        const spec = WEAPON_ARM_SPECS[w.id] || WEAPON_ARM_SPECS.ak47;
+        vmCurSpec = spec;
+        vmArms = buildCsTacticalArms(spec, myTeam);
+        vmGun.add(vmArms.grp);
+
+        // 1) Gerçek 3D FBX Silahlar: AK-47 (FpsAKM.fbx'ten saf AKM_model), Glock-19 (FpsGlock.fbx'ten saf Glock19)
         if (w.id === "ak47" || w.id === "deagle") {
             const rigKey = w.id === "ak47" ? "fps_akm" : "fps_glock";
-            const rigLen = w.id === "ak47" ? 0.92 : 0.74;
-            const fbxRig = getEmbeddedFpsRig(rigKey, rigLen, teamSleeveHex);
-            if (fbxRig) {
-                fbxRig.position.set(-0.06, -0.10, w.id === "ak47" ? -0.12 : -0.06);
-                vmGun.add(fbxRig);
-                vmRig = fbxRig;
-                vmRigBones = extractRigBones(fbxRig);
+            const gunLen = w.id === "ak47" ? 0.82 : 0.32;
+            const fbxPure = getEmbeddedFpsWeaponOnly(rigKey, gunLen);
+            if (fbxPure) {
+                fbxPure.position.set(0, w.id === "ak47" ? -0.005 : 0.01, w.id === "ak47" ? -0.26 : -0.14);
+                vmGun.add(fbxPure);
                 vmGun.traverse((o) => { o.castShadow = false; o.frustumCulled = false; });
                 vm.add(vmGun);
-                muzzle.position.set(0, 0.03, w.id === "ak47" ? -0.78 : -0.44);
+                muzzle.position.set(0, 0.03, w.id === "ak47" ? -0.74 : -0.34);
                 muzzle.visible = true;
                 return vmGun;
             }
         }
 
-        // 2) Diğer tüm silahlar ve bıçaklar için RiggedFpsArms.fbx (iskeletli 3D FPS elleri) tak ve kemiklerini çıkar!
-        const fbxHands = getEmbeddedFpsRig("fps_arms", w.melee ? 0.64 : 0.72, teamSleeveHex);
-        if (fbxHands) {
-            fbxHands.position.set(-0.06, -0.11, w.melee ? -0.02 : -0.04);
-            vmGun.add(fbxHands);
-            vmRig = fbxHands;
-            vmRigBones = extractRigBones(fbxHands);
-        } else {
-            add(B(0.08, 0.08, 0.24), matSleeve, 0.06, -0.16, 0.16, -0.25, -0.15);
-            add(B(0.068, 0.068, 0.095), matGlove, 0.015, -0.11, 0.01, 0.15);
-        }
-
-        // 3) Kelebek Bıçak: Sapları sağ eldivenin içinde kapalı duran, 3/F basınca iki sapı gerçekten 180° menteşeden açılıp dönen CS2 Balisong!
+        // 2) Kelebek Bıçak: Sapları DOĞRUDAN sağ kapalı eldiven yumruğunun (vmArms.rHand.handGrp) içinde!
         if (w.id === "knife" && selectedKnife === "butterfly") {
             const kPivot = new THREE.Group();
             const bPivot = new THREE.Group();
             kPivot.add(bPivot);
             const matBflyHandle = new THREE.MeshStandardMaterial({ color: 0x9333ea, roughness: 0.28, metalness: 0.72 });
-            const matBflyBlade  = new THREE.MeshStandardMaterial({ color: 0x2a2f3a, roughness: 0.18, metalness: 0.94 });
-            // Namlu (ileri -Z'ye bakar, keskin uçlu)
-            add(B(0.007, 0.026, 0.22), matBflyBlade, 0, 0.0, -0.12, 0, 0, 0, bPivot);
+            const matBflyBlade  = new THREE.MeshStandardMaterial({ color: 0x262b36, roughness: 0.16, metalness: 0.94 });
+            // Namlu ileri (-Z)
+            add(B(0.007, 0.026, 0.21), matBflyBlade, 0, 0.0, -0.125, 0, 0, 0, bPivot);
             add(B(0.006, 0.018, 0.05), matChrome, 0, 0.0, -0.24, 0.35, 0, 0, bPivot);
-            // Pivot pimleri
-            add(C(0.006, 0.022, 8), matChrome, 0, 0.012, -0.01, 0, 0, Math.PI / 2, bPivot);
-            add(C(0.006, 0.022, 8), matChrome, 0, -0.012, -0.01, 0, 0, Math.PI / 2, bPivot);
-            // Üst ve Alt Menteşeli Saplar (kapalıyken elin içinde +Z'de birleşik!)
-            const hL = new THREE.Group(); hL.position.set(0, 0.012, -0.01); bPivot.add(hL);
-            add(B(0.016, 0.015, 0.19), matBflyHandle, 0, 0.003, 0.095, 0, 0, 0, hL);
-            add(B(0.017, 0.006, 0.14), matChrome, 0, 0.003, 0.095, 0, 0, 0, hL);
-            const hR = new THREE.Group(); hR.position.set(0, -0.012, -0.01); bPivot.add(hR);
-            add(B(0.016, 0.015, 0.19), matBflyHandle, 0, -0.003, 0.095, 0, 0, 0, hR);
-            add(B(0.017, 0.006, 0.14), matChrome, 0, -0.003, 0.095, 0, 0, 0, hR);
+            add(C(0.006, 0.022, 8), matChrome, 0, 0.012, -0.02, 0, 0, Math.PI / 2, bPivot);
+            add(C(0.006, 0.022, 8), matChrome, 0, -0.012, -0.02, 0, 0, Math.PI / 2, bPivot);
+            const hL = new THREE.Group(); hL.position.set(0, 0.012, -0.02); bPivot.add(hL);
+            add(B(0.016, 0.015, 0.18), matBflyHandle, 0, 0.003, 0.09, 0, 0, 0, hL);
+            add(B(0.017, 0.006, 0.13), matChrome, 0, 0.003, 0.09, 0, 0, 0, hL);
+            const hR = new THREE.Group(); hR.position.set(0, -0.012, -0.02); bPivot.add(hR);
+            add(B(0.016, 0.015, 0.18), matBflyHandle, 0, -0.003, 0.09, 0, 0, 0, hR);
+            add(B(0.017, 0.006, 0.13), matChrome, 0, -0.003, 0.09, 0, 0, 0, hR);
 
-            vmGun.add(kPivot);
+            // Doğrudan sağ elin avuç içine bağla (ASLA elden ayrılmaz!)
+            kPivot.position.set(-0.015, 0.005, -0.07);
+            kPivot.rotation.set(0.10, 0.04, 0.18);
+            vmArms.rHand.handGrp.add(kPivot);
             vmKnifeParts = { type: "butterfly", bPivot, hL, hR };
-            vmAttachedObj = kPivot;
-            vmAttachOff = { x: 0.0, y: 0.01, z: -0.06, rx: 0.14, ry: 0.04, rz: -0.08 };
             vmGun.traverse((o) => { o.castShadow = false; o.frustumCulled = false; });
             vm.add(vmGun);
             muzzle.visible = false; muzzle.material.opacity = 0;
             return vmGun;
         }
+
+        // 3) Diğer 3D FBX Silahlar (M4A1-S, AWP, MP9, XM1014) ve Bıçaklar (Stiletto, Bayonet)
         const fbxVmKey = w.id === "knife"
             ? (selectedKnife === "stiletto" ? "stiletto" : selectedKnife === "bayonet" ? "bayonet" : null)
             : w.id;
-        const fbxVmLen = w.id === "knife" ? 0.34 : (w.len || 0.72);
+        const fbxVmLen = w.id === "knife" ? 0.32 : (w.len || 0.72);
         const fbxVm = fbxVmKey ? getEmbeddedFbxWeapon(fbxVmKey, fbxVmLen, w.id === "knife") : null;
         if (fbxVm) {
-            const holder = new THREE.Group();
-            holder.add(fbxVm);
-            vmGun.add(holder);
-            vmAttachedObj = holder;
             if (w.id === "knife") {
+                fbxVm.position.set(-0.015, 0.005, -0.06);
+                fbxVm.rotation.set(0.12, 0.04, 0.18);
+                vmArms.rHand.handGrp.add(fbxVm); // Doğrudan sağ avuç içine kilitli!
                 vmKnifeParts = { type: "fbx_knife", pivot: fbxVm, style: selectedKnife };
-                vmAttachOff = { x: 0.0, y: 0.01, z: -0.05, rx: 0.20, ry: 0.06, rz: -0.12 };
             } else {
-                vmAttachOff = { x: 0.0, y: 0.05, z: -fbxVmLen * 0.28, rx: 0.0, ry: 0.0, rz: 0.0 };
-                muzzle.position.set(0, 0.03, -fbxVmLen * 0.84);
+                fbxVm.position.set(0, 0.01, -fbxVmLen * 0.36);
+                vmGun.add(fbxVm);
+                muzzle.position.set(0, 0.025, -fbxVmLen * 0.85);
             }
             vmGun.traverse((o) => { o.castShadow = false; o.frustumCulled = false; });
             vm.add(vmGun);
@@ -3874,8 +3954,7 @@ function startFps(net) {
                 add(B(0.006, 0.026, 0.072), matDoppler, 0, 0.004, -0.205, -0.55, 0, 0, spinPivot);
                 add(B(0.005, 0.016, 0.055), matChrome, 0, -0.034, -0.242, -0.95, 0, 0, spinPivot);
                 vmKnifeParts = { type: "karambit", spinPivot };
-                vmAttachedObj = kRoot;
-                vmAttachOff = { x: 0.0, y: 0.01, z: -0.03, rx: 0.12, ry: 0.05, rz: -0.08 };
+                if (vmArms && vmArms.rHand) { kRoot.position.set(-0.015, 0.01, -0.05); vmArms.rHand.handGrp.add(kRoot); }
             } else if (selectedKnife === "butterfly") {
                 // KELEBEK (Butterfly Knife): Çift mafsallı sap + mızrak uçlu Crimson/Steel namlu
                 const bPivot = new THREE.Group();
@@ -5313,83 +5392,69 @@ function startFps(net) {
             }
             vm.rotation.set(rl * 0.7 + gunKickRx + ix + srx, self.adsCur * 0.05 + iy + sry, iz + srz);
 
-            // ---- GERÇEK 3D KOL RİGİ POZLARI & ANİMASYONLARI (Silaha ve Bıçağa Göre!) ----
-            if (vmRigBones) {
-                const nowT = performance.now() * 0.001;
-                const breath = Math.sin(nowT * 2.1) * 0.018;
-                const sway = Math.sin(self.bobT) * 0.035 * self.bobAmp;
-                const rlP = self.reloadEnd ? Math.sin(clamp(1 - (self.reloadEnd - performance.now()) / (w.reload * 1000), 0, 1) * Math.PI) : 0;
-                const recB = w.melee ? 0 : self.kick;
-                const drawP = self.drawT > 0 ? clamp(1 - self.drawT / 0.45, 0, 1) : 1;
+            // ---- HER SİLAHA ÖZEL EL & KOL ANİMASYONLARI (Şarjör Değiştirme, AWP Sürgü, Bıçak Kesme/Saplama/İnceleme) ----
+            if (vmArms && vmCurSpec) {
+                const { rHand, lHand } = vmArms;
+                const rlProg = self.reloadEnd ? clamp(1 - (self.reloadEnd - performance.now()) / (w.reload * 1000), 0, 1) : 0;
                 const inspP = self.inspect > 0 ? clamp(self.inspect / INSPECT_DUR, 0, 1) : 0;
-                const inspEase = Math.sin(inspP * Math.PI);
+                const drawP = self.drawT > 0 ? clamp(1 - self.drawT / 0.45, 0, 1) : 1;
+
+                // Sağ el: temel pozisyonu al
+                rHand.handGrp.position.copy(rHand.basePos);
+                rHand.handGrp.rotation.set(rHand.baseRot[0], rHand.baseRot[1], rHand.baseRot[2]);
 
                 if (w.melee) {
-                    // BIÇAK TUTUŞU: Sol kolu doğal şekilde aşağı/sola indir, sağ kolu CS2 bıçak duruşuna kaldır!
-                    addBoneRot(vmRigBones.uL, 0.72 + breath, 0.35, -0.45);
-                    addBoneRot(vmRigBones.lL, -0.35, 0.15, -0.25);
-                    addBoneRot(vmRigBones.hL, 0.1, 0, 0);
-
-                    // Sağ kol kesme / saplama / inceleme kemik hareketi
-                    let rArmX = -0.18 + breath + sway * 0.5, rArmY = -0.12, rArmZ = 0.08;
-                    let rForeX = -0.16, rForeY = 0.08, rForeZ = 0.06;
-                    let rHandX = 0.10, rHandY = 0.0, rHandZ = -0.10;
-
+                    // Bıçak çekme ve inceleme bilek hareketi
+                    if (self.inspect > 0 || self.drawT > 0) {
+                        const tp = self.inspect > 0 ? inspP : drawP;
+                        const s = Math.sin(tp * Math.PI);
+                        rHand.handGrp.position.y += s * 0.04;
+                        rHand.handGrp.position.x -= s * 0.03;
+                        rHand.handGrp.rotation.z += Math.sin(tp * Math.PI * 2) * 0.42;
+                        rHand.handGrp.rotation.y += s * 0.30;
+                    }
+                    // Bıçak sol tık kesme / sağ tık ağır saplama (sağ kol & yumruk birlikte savrulur!)
                     if (self.slashT > 0) {
                         const dur = self.slashHeavy ? 0.42 : 0.30;
                         const p = clamp(self.slashT / dur, 0, 1);
                         const sw = Math.sin(p * Math.PI);
                         if (self.slashHeavy) {
-                            // Sağ tık ağır saplama: kol geri çekilip düz ileri saplar
-                            rArmX += -sw * 0.55; rForeX += sw * 0.45; rHandX += -sw * 0.35; rHandZ += sw * 0.45;
+                            rHand.handGrp.position.z -= sw * 0.14;
+                            rHand.handGrp.rotation.x -= sw * 0.35;
+                            rHand.handGrp.rotation.z += sw * 0.35;
                         } else {
-                            // Sol tık CS2 çapraz kesme (dönüşümlü sağ->sol / sol->sağ)
                             const dS = self.slashAlt ? 1 : -1;
-                            rArmY += dS * sw * 0.65; rForeY += dS * sw * 0.55;
-                            rHandY += dS * sw * 0.60; rHandZ += dS * sw * 0.55; rHandX += -sw * 0.25;
+                            rHand.handGrp.position.x -= dS * sw * 0.14;
+                            rHand.handGrp.position.z -= sw * 0.10;
+                            rHand.handGrp.rotation.y += dS * sw * 0.85;
+                            rHand.handGrp.rotation.z += dS * sw * 0.55;
                         }
-                    } else if (self.inspect > 0 || self.drawT > 0) {
-                        const tp = self.inspect > 0 ? inspP : drawP;
-                        const tw = Math.sin(tp * Math.PI * 2);
-                        rForeX += -inspEase * 0.22;
-                        rHandZ += tw * 0.48;
-                        rHandY += Math.sin(tp * Math.PI) * 0.35;
                     }
-                    addBoneRot(vmRigBones.uR, rArmX, rArmY, rArmZ);
-                    addBoneRot(vmRigBones.lR, rForeX, rForeY, rForeZ);
-                    addBoneRot(vmRigBones.hR, rHandX, rHandY, rHandZ);
-                    // Parmakları bıçak sapına sıkıca sar
-                    vmRigBones.fingersR.forEach((fb) => addBoneRot(fb, 0.35, 0, 0));
-                } else if (w.id === "ak47" || w.id === "deagle") {
-                    // AK-47'de sol kolu ahşap el kundağının altına çek; Glock'ta doğal iki el tutuşu
-                    const isAk = w.id === "ak47";
-                    addBoneRot(vmRigBones.uL, breath - rlP * 0.38, rlP * 0.25, 0);
-                    addBoneRot(vmRigBones.lL, -rlP * 0.55, 0, rlP * 0.20);
-                    addBoneRot(vmRigBones.hL, rlP * 0.30, 0, 0);
-                    addBoneRot(vmRigBones.uR, breath - recB * 0.10, 0, rlP * 0.22);
-                    addBoneRot(vmRigBones.lR, recB * 0.14 + sway * 0.3, inspEase * 0.18, rlP * 0.28);
-                    addBoneRot(vmRigBones.hR, recB * 0.16, inspEase * 0.35, -inspEase * 0.25);
                 } else {
-                    // Diğer tüfekler / SMG / AWP / Pompalı: İki elli dengeli tutuş + şarjör & tepme
-                    const isSmg = w.id === "mp9";
-                    addBoneRot(vmRigBones.uL, (isSmg ? -0.05 : -0.14) + breath - rlP * 0.42, isSmg ? 0.18 : 0.26, 0.12);
-                    addBoneRot(vmRigBones.lL, (isSmg ? -0.12 : -0.22) - rlP * 0.45, 0.18, 0.10);
-                    addBoneRot(vmRigBones.hL, 0.08 + rlP * 0.25, 0.12, 0);
-                    addBoneRot(vmRigBones.uR, -0.04 + breath - recB * 0.10, -0.06, rlP * 0.18);
-                    addBoneRot(vmRigBones.lR, recB * 0.14 + sway * 0.3, inspEase * 0.20, rlP * 0.22);
-                    addBoneRot(vmRigBones.hR, recB * 0.18, inspEase * 0.30, -inspEase * 0.22);
-                    vmRigBones.fingersR.forEach((fb) => addBoneRot(fb, 0.28, 0, 0));
+                    // AWP atış sonrası sürgü çekme (bolt-action) animasyonu!
+                    if (w.id === "awp" && vmCurSpec.boltPos) {
+                        const sinceShot = (performance.now() - self.lastShotAt) / 1000;
+                        if (sinceShot > 0.18 && sinceShot < 0.95) {
+                            const bp = Math.sin(((sinceShot - 0.18) / 0.77) * Math.PI);
+                            rHand.handGrp.position.lerp(vmCurSpec.boltPos, bp * 0.9);
+                            rHand.handGrp.position.z += bp * 0.06;
+                        }
+                    }
                 }
+                rHand.syncArm();
 
-                // Ayrı FBX silah/bıçağı doğrudan sağ el kemiğinin (Hand.R.001) anlık pozisyonuna kilitle (havada durma tamamen biter!)
-                if (vmAttachedObj && vmRigBones.hR && vmRig) {
-                    vmRig.updateMatrixWorld(true);
-                    const handWorld = new THREE.Vector3();
-                    vmRigBones.hR.getWorldPosition(handWorld);
-                    vmGun.worldToLocal(handWorld);
-                    const off = vmAttachOff || { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 };
-                    vmAttachedObj.position.set(handWorld.x + off.x, handWorld.y + off.y, handWorld.z + off.z);
-                    vmAttachedObj.rotation.set(off.rx, off.ry, off.rz);
+                // Sol el: şarjör değiştirirken şarjöre iner, taze şarjörü takar ve geri kundağa oturur!
+                if (lHand) {
+                    lHand.handGrp.position.copy(lHand.basePos);
+                    lHand.handGrp.rotation.set(lHand.baseRot[0], lHand.baseRot[1], lHand.baseRot[2]);
+                    if (rlProg > 0 && vmCurSpec.magPos) {
+                        // 0..0.45 şarjöre in & çıkar, 0.45..0.80 geri tak, 0.80..1.0 kundağa dön
+                        const mPhase = Math.sin(rlProg * Math.PI);
+                        lHand.handGrp.position.lerp(vmCurSpec.magPos, mPhase);
+                        lHand.handGrp.position.y -= Math.sin(clamp((rlProg - 0.25) / 0.45, 0, 1) * Math.PI) * 0.12;
+                        lHand.handGrp.rotation.z += mPhase * 0.35;
+                    }
+                    lHand.syncArm();
                 }
             }
 
