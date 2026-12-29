@@ -2129,9 +2129,19 @@ function startFps(net) {
     // 3. şahıs elde tutulan CS silah modeli (diğer oyuncuların elinde ne olduğu belli olsun)
     function buildThirdPersonWeapon(wIdx) {
         const w0 = FPS_WEAPONS[wIdx] || FPS_WEAPONS[0];
-        const fbxKey0 = w0.id === "knife" ? "butterfly" : w0.id;
-        const fbxTp = getEmbeddedFbxWeapon(fbxKey0, w0.len || 0.65, w0.id === "knife");
-        if (fbxTp) { fbxTp.position.set(0, 0.02, -0.22); return fbxTp; }
+        const tpLens = { knife: 0.26, deagle: 0.24, mp9: 0.46, ak47: 0.62, m4a1s: 0.62, xm1014: 0.62, awp: 0.78 };
+        const tpLen = tpLens[w0.id] || 0.56;
+        const fbxKey0 = w0.id === "knife" ? "karambit" : w0.id;
+        const fbxTp = getEmbeddedFbxWeapon(fbxKey0, tpLen, w0.id === "knife");
+        if (fbxTp) {
+            if (w0.id === "knife") {
+                _applyKnifeTexture(fbxTp, "karambit");
+                fbxTp.position.set(0, 0, -0.06);
+            } else {
+                fbxTp.position.set(0, 0, -tpLen * 0.20);
+            }
+            return fbxTp;
+        }
         const g = new THREE.Group();
         const mDark = new THREE.MeshStandardMaterial({ color: 0x1e222b, roughness: 0.4, metalness: 0.78 });
         const mSteel = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.3, metalness: 0.85 });
@@ -2280,7 +2290,11 @@ function startFps(net) {
                 if (!target) return;
                 while (target.children.length) target.remove(target.children[0]);
                 const wm = buildThirdPersonWeapon(wIdx);
-                if (this.glbHand) { wm.scale.setScalar(90); wm.rotation.set(Math.PI / 2, 0, Math.PI / 2); }
+                if (this.glbHand) {
+                    const isKnife = (FPS_WEAPONS[wIdx] && FPS_WEAPONS[wIdx].id === "knife");
+                    wm.scale.setScalar(isKnife ? 0.85 : 0.92);
+                    wm.rotation.set(0, 0, 0);
+                }
                 target.add(wm);
             },
             drawLabel(text, lightCol) {
@@ -2310,9 +2324,14 @@ function startFps(net) {
                 // Soldier.glb varsayılan olarak -Z yönüne bakar; grp.rotation.y = o.yaw ile tam uyumlu!
                 const teamCol = new THREE.Color(TEAM_COL[o.team]);
                 const mats = [];
-                let rightHand = null;
+                const armBones = { rArm: null, rFore: null, lArm: null, lFore: null };
                 model.traverse((obj) => {
-                    if (obj.isBone && /RightHand$/i.test(obj.name)) rightHand = obj;
+                    if (obj.isBone) {
+                        if (/RightArm$/i.test(obj.name)) armBones.rArm = obj;
+                        else if (/RightForeArm$/i.test(obj.name)) armBones.rFore = obj;
+                        else if (/LeftArm$/i.test(obj.name)) armBones.lArm = obj;
+                        else if (/LeftForeArm$/i.test(obj.name)) armBones.lFore = obj;
+                    }
                     if (obj.isMesh) {
                         obj.castShadow = true; obj.receiveShadow = true;
                         if (obj.material) {
@@ -2339,13 +2358,13 @@ function startFps(net) {
                 o.ch.actions = actions;
                 o.ch.activeAct = idleAct || null;
                 o.ch.glbMats = mats;
-                if (rightHand) {
-                    const holder = new THREE.Group();
-                    rightHand.add(holder);
-                    o.ch.glbHand = holder;
-                    const prevW = o.ch.curW; o.ch.curW = -1;
-                    o.ch.setWeapon(prevW);
-                }
+                o.ch.armBones = armBones;
+                const holder = new THREE.Group();
+                holder.position.set(0.20, 1.24, -0.34);
+                o.ch.grp.add(holder);
+                o.ch.glbHand = holder;
+                const prevW = o.ch.curW; o.ch.curW = -1;
+                o.ch.setWeapon(prevW);
             }, () => {});
         } catch (e) {}
     }
@@ -2551,12 +2570,16 @@ function startFps(net) {
                 const knModel = getEmbeddedFbxWeapon("karambit", 0.36, true);
                 if (knModel) {
                     _applyKnifeTexture(knModel, "karambit");
-                    // Ölçülmüş ofset: pHandle tam (0,0,0) yumruk merkezine oturur, hilal Ruby namlu sağa (+X) ve öne (-Z) kavislenir!
-                    knModel.rotation.set(-2.9616, -0.25, 1.6416);
-                    knModel.position.set(-0.0049, 0.0243, -0.1464);
+                    // Yatay sağa (+X) bakan kavis + kendi düzleminde (parmak halkası ekseni X) yatay dönüş!
+                    const kOrient = new THREE.Group();
+                    kOrient.rotation.set(-3.042, 0.20, 1.942);
+                    const kSpin = new THREE.Group();
+                    knModel.position.set(0, -0.032, 0.145);
+                    kSpin.add(knModel);
+                    kOrient.add(kSpin);
                     kPivot.rotation.set(0.06, 0.04, 0.10);
-                    kPivot.add(knModel);
-                    vmKnifeParts = { type: "fbx_knife", pivot: kPivot, baseRot: [0.06, 0.04, 0.10], style: "karambit" };
+                    kPivot.add(kOrient);
+                    vmKnifeParts = { type: "fbx_knife", pivot: kPivot, spinGrp: kSpin, baseRot: [0.06, 0.04, 0.10], style: "karambit" };
                     knOk = true;
                 }
             } else {
@@ -4085,6 +4108,20 @@ function startFps(net) {
                     const animName = o.spd > 3.2 ? "Run" : (o.spd > 0.45 ? "Walk" : "Idle");
                     fadeSoldierAction(ch, animName);
                     ch.mixer.update(dt * (o.sh ? 0.72 : 1.0));
+                    // Kolları silah/bıçak tutma pozuna kaldır (boş elle koşuyor gibi görünmesin)
+                    const ab = ch.armBones;
+                    const isKn = (o.w === KNIFE_IDX);
+                    const isPis = (o.w === 1);
+                    if (ab) {
+                        if (ab.rArm)  { ab.rArm.rotation.x  = isKn ? -0.95 : -1.18; ab.rArm.rotation.z  = isKn ? -0.18 : -0.12; }
+                        if (ab.rFore) { ab.rFore.rotation.x = isKn ? -0.45 : -0.32; ab.rFore.rotation.y = isKn ? 0.15 : 0.25; }
+                        if (ab.lArm)  { ab.lArm.rotation.x  = isKn ? -0.35 : (isPis ? -0.95 : -1.12); ab.lArm.rotation.z = isKn ? 0.15 : 0.48; }
+                        if (ab.lFore) { ab.lFore.rotation.x = isKn ? -0.25 : -0.58; ab.lFore.rotation.y = isKn ? 0.0 : -0.52; }
+                    }
+                    if (ch.glbHand) {
+                        const bob = o.spd > 0.45 ? Math.sin(performance.now() * 0.011) * 0.018 : 0;
+                        ch.glbHand.position.set(isKn ? 0.24 : 0.19, 1.24 + bob, isKn ? -0.36 : -0.34);
+                    }
                 } else {
                     const moving = o.spd > 0.45;
                     if (moving) ch.walkT += dt * (4.0 + o.spd * 1.4);
@@ -4314,7 +4351,12 @@ function startFps(net) {
                     const br = vmKnifeParts.baseRot || [0.06, 0.04, 0.10];
                     if (vmKnifeParts.style === "karambit") {
                         const spin = active ? animP * Math.PI * 2 * (self.inspect > 0 ? 2 : 1) : 0;
-                        vmKnifeParts.pivot.rotation.set(br[0] + spin, br[1], br[2]);
+                        if (vmKnifeParts.spinGrp) {
+                            vmKnifeParts.spinGrp.rotation.x = spin;
+                            vmKnifeParts.pivot.rotation.set(br[0], br[1], br[2]);
+                        } else {
+                            vmKnifeParts.pivot.rotation.set(br[0], br[1] + spin, br[2]);
+                        }
                     } else {
                         vmKnifeParts.pivot.rotation.set(
                             br[0] + (self.drawT > 0 ? (1 - clamp(1 - self.drawT / 0.25, 0, 1)) * -1.0 : 0),
