@@ -1114,6 +1114,7 @@ function buildCsTacticalArms(spec, team) {
             gClone.rotation.set(Math.PI / 2, gRoll, 0);
             gClone.position.set(isRight ? 0.002 : 0.000, isKarambit ? 0.004 : -0.002, -0.022);
             gClone.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
+            if (!isRight) handGrp.userData.glove = { mesh: gClone, roll: gClone.quaternion.clone() };
             handGrp.add(gClone);
         } else if (isKarambit && isRight) {
             // Karambit özel eli: avuç geride ve ince (kabza/halka içinde kaybolmaz), 4 parmak TEK TEK ayrık!
@@ -1218,6 +1219,11 @@ function buildCsTacticalArms(spec, team) {
             const dist = Math.max(0.08, dir.length());
             armTube.position.copy(wristPos);
             armTube.quaternion.setFromUnitVectors(_zUnit, dir.normalize());
+            const gl = handGrp.userData.glove;
+            if (gl) { // sol eldivenin bileği her zaman kolun yönüne baksın
+                const local = dir.clone().applyQuaternion(handGrp.quaternion.clone().invert());
+                gl.mesh.quaternion.setFromUnitVectors(_zUnit, local).multiply(gl.roll);
+            }
             sleeveMesh.scale.set(1, 1, dist);
             sleeveMesh.position.z = dist * 0.5;
         }
