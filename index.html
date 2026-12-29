@@ -3910,12 +3910,12 @@ function startFps(net) {
             if (selectedKnife === "butterfly") {
                 knModel = getEmbeddedObjButterfly(0.35);
             } else if (selectedKnife === "karambit") {
-                knModel = getEmbeddedFbxWeapon("karambit", 0.32, true);
+                knModel = getEmbeddedFbxWeapon("karambit", 0.36, true);
                 if (knModel) {
                     _applyKnifeTexture(knModel, "karambit");
-                    // CS2 Karambit reverse-grip: kavisli pençe ileri-aşağı bakar, Ruby yüzü kameraya açılı durur, halka avuç arkasında
-                    knModel.rotation.set(0.35, Math.PI + 0.22, -0.58);
-                    knModel.position.set(0.01, -0.015, -0.03);
+                    // CS2 Karambit tutuşu: kabza yumrukta, tüm hilal Ruby namlu yumruğun ÖNÜNDE ve geniş yüzü kameraya dönük!
+                    knModel.rotation.set(-0.22, Math.PI + 0.62, 0.58);
+                    knModel.position.set(-0.015, 0.018, -0.105);
                 }
             } else {
                 knModel = getEmbeddedFbxWeapon("bayonet", 0.38, true);
@@ -4124,15 +4124,21 @@ function startFps(net) {
         [0.707,0.707], [-0.707,0.707], [0.707,-0.707], [-0.707,-0.707],
     ];
     function supportY(px, pz, feet) {
-        if (mapMeshes.length > 0) {
-            _rayO.set(px, feet + 0.68, pz); _rayD.set(0, -1, 0);
-            mapRay.set(_rayO, _rayD); mapRay.near = 0.01; mapRay.far = 25;
-            const hits = mapRay.intersectObjects(mapMeshes, false);
-            for (let i = 0; i < hits.length; i++) {
-                const hy = hits[i].point.y;
-                if (hy <= feet + 0.62) return hy;
+                if (mapMeshes.length > 0) {
+            let bestY = -10;
+            const pts = [[0, 0], [0.20, 0], [-0.20, 0], [0, 0.20], [0, -0.20]];
+            _rayD.set(0, -1, 0);
+            mapRay.near = 0.01; mapRay.far = 25;
+            for (let pi = 0; pi < pts.length; pi++) {
+                _rayO.set(px + pts[pi][0], feet + 0.55, pz + pts[pi][1]);
+                mapRay.set(_rayO, _rayD);
+                const hits = mapRay.intersectObjects(mapMeshes, false);
+                for (let i = 0; i < hits.length; i++) {
+                    const hy = hits[i].point.y;
+                    if (hy <= feet + 0.48 && hy > bestY) { bestY = hy; break; }
+                }
             }
-            return -10;
+            return bestY;
         }
         let g = 0;
         for (const r of ramps) {
@@ -5322,6 +5328,20 @@ function startFps(net) {
         }
         self.vy -= GRAV * dt;
 
+                // Eğer zıplarken duvar köşesine sıkışıldıysa, duvardan 2 cm dışarı it (sıkışma önleyici)
+        if (mapMeshes.length > 0 && collides(self.x, self.z, self.py, self.crouch)) {
+            for (let di = 0; di < _colDirs.length; di++) {
+                _rayO.set(self.x, self.py + 0.9, self.z);
+                _rayD.set(_colDirs[di][0], 0, _colDirs[di][1]);
+                mapRay.set(_rayO, _rayD); mapRay.near = 0.01; mapRay.far = 0.42;
+                const h = mapRay.intersectObjects(mapMeshes, false);
+                if (h.length > 0) {
+                    const push = (0.42 - h[0].distance);
+                    self.x -= _colDirs[di][0] * push;
+                    self.z -= _colDirs[di][1] * push;
+                }
+            }
+        }
         const nx = self.x + self.vx * dt, nz = self.z + self.vz * dt;
         if (!collides(nx, self.z, self.py, self.crouch)) self.x = nx; else self.vx = 0;
         if (!collides(self.x, nz, self.py, self.crouch)) self.z = nz; else self.vz = 0;
