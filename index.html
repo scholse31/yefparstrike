@@ -5318,6 +5318,13 @@ function startFps(net) {
     function setHtml(id, html) { if (cache[id] !== html) { cache[id] = html; $(id).innerHTML = html; } }
     function setText(id, t) { if (cache[id] !== t) { cache[id] = t; $(id).textContent = t; } }
     function updateHud(now) {
+        // Every client must keep the map picker visible for the whole vote phase.
+        // The banner is only a hint; it is not a replacement for the vote cards.
+        if (S.phase === "vote") {
+            if (!fpsVoteModal || !fpsVoteModal.isConnected || fpsVoteModal.style.display === "none") showVoteModal();
+        } else if (fpsVoteModal && fpsVoteModal.style.display !== "none") {
+            hideVoteModal();
+        }
         renderXh();
         applyXhVisibility();
         const aliveC = [0, 0];
