@@ -1114,7 +1114,6 @@ function buildCsTacticalArms(spec, team) {
             gClone.rotation.set(Math.PI / 2, gRoll, 0);
             gClone.position.set(isRight ? 0.002 : 0.000, isKarambit ? 0.004 : -0.002, -0.022);
             gClone.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
-            if (!isRight) handGrp.userData.glove = { mesh: gClone, roll: gClone.quaternion.clone() };
             handGrp.add(gClone);
         } else if (isKarambit && isRight) {
             // Karambit özel eli: avuç geride ve ince (kabza/halka içinde kaybolmaz), 4 parmak TEK TEK ayrık!
@@ -1219,11 +1218,6 @@ function buildCsTacticalArms(spec, team) {
             const dist = Math.max(0.08, dir.length());
             armTube.position.copy(wristPos);
             armTube.quaternion.setFromUnitVectors(_zUnit, dir.normalize());
-            const gl = handGrp.userData.glove;
-            if (gl) { // sol eldivenin bileği her zaman kolun yönüne baksın
-                const local = dir.clone().applyQuaternion(handGrp.quaternion.clone().invert());
-                gl.mesh.quaternion.setFromUnitVectors(_zUnit, local).multiply(gl.roll);
-            }
             sleeveMesh.scale.set(1, 1, dist);
             sleeveMesh.position.z = dist * 0.5;
         }
@@ -2978,7 +2972,7 @@ function startFps(net) {
 
         // Her silaha ve bıçağa özel kesin sağ/sol el kavrama koordinatları!
         const WEAPON_ARM_SPECS = {
-            ak47:      { rPos: new THREE.Vector3(0.012, -0.045, -0.040), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.000, 0.008, -0.500),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.18, -0.22) },
+            ak47:      { rPos: new THREE.Vector3(0.014, -0.052, -0.095), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.008, -0.044, -0.39),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.18, -0.22) },
             m4a1s:     { rPos: new THREE.Vector3(0.014, -0.052, -0.090), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.006, -0.042, -0.38),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.17, -0.20) },
             awp:       { rPos: new THREE.Vector3(0.014, -0.052, -0.075), rRot: [0.14, 0.0, 0.0],   lPos: new THREE.Vector3(0.006, -0.044, -0.42),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.16, -0.22), boltPos: new THREE.Vector3(0.07, 0.05, -0.06) },
             deagle:    { rPos: new THREE.Vector3(0.012, -0.050, -0.070), rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.010, -0.060, -0.09), lRot: [0.16, 0.18, 0.0],   magPos: new THREE.Vector3(0.0, -0.22, -0.04) },
@@ -2995,14 +2989,14 @@ function startFps(net) {
         // 1) Gerçek 3D FBX Silahlar: AK-47 (FpsAKM.fbx'ten saf AKM_model), Glock-19 (FpsGlock.fbx'ten saf Glock19)
         if (w.id === "ak47" || w.id === "deagle") {
             const rigKey = w.id === "ak47" ? "fps_akm" : "fps_glock";
-            const gunLen = w.id === "ak47" ? 1.15 : 0.32;
+            const gunLen = w.id === "ak47" ? 0.82 : 0.32;
             const fbxPure = getEmbeddedFpsWeaponOnly(rigKey, gunLen);
             if (fbxPure) {
-                fbxPure.position.set(0, w.id === "ak47" ? -0.005 : 0.01, w.id === "ak47" ? -0.30 : -0.14);
+                fbxPure.position.set(0, w.id === "ak47" ? -0.005 : 0.01, w.id === "ak47" ? -0.26 : -0.14);
                 vmGun.add(fbxPure);
                 vmGun.traverse((o) => { o.castShadow = false; o.frustumCulled = false; });
                 vm.add(vmGun);
-                muzzle.position.set(0, w.id === "ak47" ? 0.055 : 0.03, w.id === "ak47" ? -0.88 : -0.34);
+                muzzle.position.set(0, 0.03, w.id === "ak47" ? -0.74 : -0.34);
                 muzzle.visible = true;
                 return vmGun;
             }
