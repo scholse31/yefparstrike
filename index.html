@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>YefparStrike</title>
 <!-- Three.js ve GLTF / GLB Loader: Gerçekçi 3D Grafikler ve Harici 3D Model Bağlantısı -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -14,6 +16,13 @@
 html, body { background-color: #0f172a; color: #f8fafc; }
 body { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
 body.ingame { overflow: hidden; }
+#fpsGame { touch-action: none; overscroll-behavior: none; }
+#fpsCanvas { touch-action: none; }
+@supports (height: 100dvh) { body { min-height: 100dvh; } }
+@media (max-width: 900px) {
+    body.ingame { padding: 0; width: 100vw; height: 100vh; height: 100dvh; }
+    #gameRoot, #fpsGame { width: 100vw; height: 100vh; height: 100dvh; }
+}
 .card { background: #1e293b; padding: 30px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); width: 100%; max-width: 400px; text-align: center; }
 .card.wide { max-width: 580px; }
 .logo-container { margin-bottom: 20px; }
@@ -708,7 +717,9 @@ function toggleFullscreen() {
         const req = el.requestFullscreen || el.webkitRequestFullscreen;
         if (req) {
             const p = req.call(el);
-            if (p && p.catch) p.catch(() => {});
+            if (p && p.catch) p.catch(() => { if (IS_TOUCH) toast("iPhone'da Safari paylaş menüsünden Ana Ekrana Ekle deyip oyunu simgesinden aç."); });
+        } else if (IS_TOUCH) {
+            toast("iPhone'da tam ekran için Safari paylaş menüsünden Ana Ekrana Ekle deyip oyunu simgesinden aç.");
         }
         if (screen.orientation && screen.orientation.lock) {
             screen.orientation.lock("landscape").catch(() => {});
@@ -1659,7 +1670,9 @@ function buildRealDust2Map(mapGroup, mapMeshes) {
         }
         const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(matOpts));
         mesh.receiveShadow = true;
-        mesh.castShadow = true;
+        // The static Dust2 mesh is already textured and lit; rendering it into the
+        // shadow map on phones costs a full extra pass over the largest geometry.
+        mesh.castShadow = !IS_MOBILE;
         mapGroup.add(mesh);
         mapMeshes.push(mesh);
         meshCount++;
@@ -1935,7 +1948,7 @@ function startFps(net) {
     try {
         renderer = new THREE.WebGLRenderer({ canvas: $("fpsCanvas"), antialias: !IS_MOBILE, powerPreference: "high-performance" });
     } catch (e) { toast("WebGL desteklenmiyor!"); return { onRelay() {}, onRoomState() {}, destroy() {} }; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.25 : 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1 : 1.5));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
@@ -2280,7 +2293,7 @@ function startFps(net) {
         const sun = new THREE.DirectionalLight(def.sunC, def.sunI);
         sun.position.set(def.sunP[0], def.sunP[1], def.sunP[2]);
         sun.castShadow = true;
-        sun.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
+        sun.shadow.mapSize.set(IS_MOBILE ? 512 : 2048, IS_MOBILE ? 512 : 2048);
         const shR = mapSz * 0.62;
         sun.shadow.camera.left = -shR; sun.shadow.camera.right = shR;
         sun.shadow.camera.top = shR; sun.shadow.camera.bottom = -shR;
@@ -2481,8 +2494,11 @@ function startFps(net) {
             o.ch.glbMats = mats;
             if (!o.ch.glbHand) {
                 const holder = new THREE.Group();
-                holder.position.set(0.14, 1.22, -0.30);
-                o.ch.grp.add(holder);
+                // FBX character faces +Z in its own rig space; the character root
+                // flips it toward the arena's -Z. Keep the gun in that same rig space.
+                holder.position.set(0.14, 1.22, 0.30);
+                holder.rotation.y = Math.PI;
+                root.add(holder);
                 o.ch.glbHand = holder;
             }
             const prevW = o.ch.curW; o.ch.curW = -1;
@@ -3683,7 +3699,7 @@ function startFps(net) {
             return;
         }
         if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA")) return;
-        if (e.code === "Space") e.preventDefault();
+        if (e.code === "Space" || e.code === "ControlLeft" || e.code === "ControlRight") e.preventDefault();
         keys[e.code] = true;
         if (e.code === "Escape" && !IS_MOBILE) { togglePause(); return; }
         if (e.code === "KeyF") startInspect();
@@ -3695,7 +3711,9 @@ function startFps(net) {
         else if (e.code === "Digit2") switchWeapon(1);
         else if (e.code === "Digit3") switchWeapon(KNIFE_IDX);
     });
-    on(window, "keyup", (e) => { keys[e.code] = false; });
+    on(window, "keyup", (e) => { if (e.code === "ControlLeft" || e.code === "ControlRight") e.preventDefault(); keys[e.code] = false; });
+    // Keep pinch/zoom gestures from resizing the game while Ctrl is used to crouch.
+    on(window, "wheel", (e) => { if (currentGame && e.ctrlKey) e.preventDefault(); }, { passive: false });
     on(window, "blur", () => { for (const k in keys) keys[k] = false; fireHeld = false; });
 
     // ---------- MOBİL KONTROLLER ----------
@@ -4724,7 +4742,7 @@ function startFps(net) {
             f += -mob.mz; s += mob.mx;
             f = clamp(f, -1, 1); s = clamp(s, -1, 1);
         }
-        self.crouch = can && (keys.KeyC || keys.ControlLeft);
+        self.crouch = can && (keys.KeyC || keys.ControlLeft || keys.ControlRight);
         self.silentWalk = can && !self.crouch && !!(keys.ShiftLeft || keys.ShiftRight);
         const w = FPS_WEAPONS[self.cur] || FPS_WEAPONS[0];
         const baseWalk = w.moveSpeed || 4.65;
@@ -4862,16 +4880,17 @@ function startFps(net) {
                     const isKn = (o.w === KNIFE_IDX);
                     const isPis = (o.w === 1);
                     const bob = moving ? Math.abs(Math.cos(ch.walkT)) * 0.012 : 0;
-                    if (ch.glbHand) ch.glbHand.position.set(isKn ? 0.22 : 0.14, 1.24 + bob, isKn ? -0.32 : -0.30);
+                    if (ch.glbHand) ch.glbHand.position.set(isKn ? 0.22 : 0.14, 1.24 + bob, isKn ? 0.32 : 0.30);
 
                     ch.grp.updateMatrixWorld(true);
+                    ch.customRoot.updateMatrixWorld(true);
                     const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _vC = new THREE.Vector3();
                     const _qD = new THREE.Quaternion(), _qP = new THREE.Quaternion(), _qW = new THREE.Quaternion();
                     const aimList = (bones, children, lx, ly, lz) => {
                         const n = Math.min(bones.length, children.length);
                         for (let i = 0; i < n; i++) {
                             const bone = bones[i], child = children[i];
-                            _vC.set(lx, ly, lz).applyMatrix4(ch.grp.matrixWorld);
+                            _vC.set(lx, ly, lz).applyMatrix4(ch.customRoot.matrixWorld);
                             bone.updateWorldMatrix(true, false); child.updateWorldMatrix(true, false);
                             _vA.setFromMatrixPosition(bone.matrixWorld); _vB.setFromMatrixPosition(child.matrixWorld);
                             const cur = _vB.sub(_vA), want = _vC.sub(_vA);
@@ -4883,16 +4902,16 @@ function startFps(net) {
                             bone.updateWorldMatrix(true, true);
                         }
                     };
-                    aimList(vb.rArms,  vb.rFores, 0.28, 1.08 + bob, -0.08);
-                    aimList(vb.rFores, vb.rHands, isKn ? 0.22 : 0.14, 1.23 + bob, isKn ? -0.32 : -0.28);
+                    aimList(vb.rArms,  vb.rFores, 0.28, 1.08 + bob, 0.08);
+                    aimList(vb.rFores, vb.rHands, isKn ? 0.22 : 0.14, 1.23 + bob, isKn ? 0.32 : 0.28);
                     if (isKn) {
                         // Bıçakta sol kol gövde yanında kalsın; T-pose halinde dışarı uzamasın.
-                        aimList(vb.lArms,  vb.lFores, -0.26, 1.08 + bob, 0.02);
-                        aimList(vb.lFores, vb.lHands, -0.24, 0.98 + bob, -0.02);
+                        aimList(vb.lArms,  vb.lFores, -0.26, 1.08 + bob, -0.02);
+                        aimList(vb.lFores, vb.lHands, -0.24, 0.98 + bob, 0.02);
                     } else {
                         // Destek eli tüfekte ön kundağa, tabancada kabza yakınına oturur.
-                        aimList(vb.lArms,  vb.lFores, -0.22, 1.06 + bob, -0.14);
-                        aimList(vb.lFores, vb.lHands, isPis ? 0.12 : -0.10, 1.20 + bob, isPis ? -0.30 : -0.48);
+                        aimList(vb.lArms,  vb.lFores, -0.22, 1.06 + bob, 0.14);
+                        aimList(vb.lFores, vb.lHands, isPis ? 0.12 : -0.10, 1.20 + bob, isPis ? 0.30 : 0.48);
                     }
                 } else if (ch.mixer) {
                     const animName = o.spd > 3.2 ? "Run" : (o.spd > 0.45 ? "Walk" : "Idle");
@@ -4943,7 +4962,7 @@ function startFps(net) {
                 } else {
                     const moving = o.spd > 0.45;
                     if (moving) ch.walkT += dt * (4.0 + o.spd * 1.4);
-                    const sw = Math.sin(ch.walkT) * (moving ? clamp(o.spd / 4.5, 0.15, 1) * 0.75 : 0);
+                    const sw = Math.sin(ch.walkT) * (moving ? clamp(o.spd / 4.5, 0.15, 1) * 0.24 : 0);
                     ch.legL.rotation.x = sw; ch.legR.rotation.x = -sw;
                     ch.armR.rotation.x = -1.18 - sw * 0.12;
                     ch.armL.rotation.x = -1.08 - sw * 0.12;
@@ -4966,6 +4985,33 @@ function startFps(net) {
         const bobX = Math.cos(self.bobT * 0.5) * 0.015 * self.bobAmp;
         let cx = self.x, cy = self.py + self.eyeCur + bobY, cz = self.z;
         let ya = self.yaw + self.recY, pi = self.pitch + self.recP;
+        // Gentle mobile aim assist: only while aiming/firing, only close to the
+        // reticle, and only when the target is not behind map geometry.
+        if (IS_MOBILE && self.alive && !inMenu && !consoleOpen && (self.ads || fireHeld)) {
+            let assist = null, assistScore = Infinity;
+            const eyeY = self.py + self.eyeCur;
+            for (const id in others) {
+                const o = others[id];
+                if (!o || !o.got || !o.alive || o.team === myTeam) continue;
+                const tx = o.x - self.x, tz = o.z - self.z;
+                const dist = Math.hypot(tx, tz);
+                if (dist < 0.6 || dist > 24) continue;
+                const ty = o.py + (o.crouch > 0.5 ? 0.92 : 1.18);
+                const wantYaw = Math.atan2(-tx, -tz);
+                const wantPitch = Math.atan2(ty - eyeY, dist);
+                const dyaw = angDiff(wantYaw, self.yaw), dpitch = wantPitch - self.pitch;
+                const score = dyaw * dyaw + dpitch * dpitch;
+                if (score > 0.010 * 0.010 || score >= assistScore) continue;
+                const wall = rayWall(self.x, eyeY, self.z, tx / dist, (ty - eyeY) / dist, tz / dist, dist);
+                if (wall < dist - 0.35) continue;
+                assist = { dyaw, dpitch }; assistScore = score;
+            }
+            if (assist) {
+                const ease = Math.min(0.11, dt * 4.2);
+                self.yaw += clamp(assist.dyaw * ease, -dt * 0.7, dt * 0.7);
+                self.pitch = clamp(self.pitch + clamp(assist.dpitch * ease, -dt * 0.7, dt * 0.7), -1.45, 1.45);
+            }
+        }
         let activeSpecId = null;
         if (!self.alive) {
             const sid = specTarget();
