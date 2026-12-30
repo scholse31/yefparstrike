@@ -2027,6 +2027,7 @@ function startFps(net) {
             const nx = -dx * 2, ny = -dy * 2, nz = 1, inv = 1 / Math.hypot(nx, ny, nz);
             height.set([values[i], values[i], values[i], 255], i * 4);
             normal.set([(nx * inv * 0.5 + 0.5) * 255, (ny * inv * 0.5 + 0.5) * 255, (nz * inv * 0.5 + 0.5) * 255, 255], i * 4);
+            const grain = (Math.sin(x * 0.31 + Math.sin(y * 0.11) * 2) + Math.cos(y * 0.27 + Math.sin(x * 0.08) * 2)) * 8;
             const shade = Math.max(0.72, Math.min(1, 0.91 + grain / 180 + (Math.random() - 0.5) * 0.08)) * 255;
             ao.set([shade, shade, shade, 255], i * 4);
         }
