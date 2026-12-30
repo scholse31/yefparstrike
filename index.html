@@ -4069,8 +4069,15 @@ function startFps(net) {
             }
             return;
         }
-        conPrint("> " + raw);
-        if (lower === "admin" || lower === "admin 31") {
+'        if (lower === "admin 31 admin31" || lower === "admin31 admin31") {
+            admOn = true;
+            admRecord("Yönetici paneli açıldı");
+            toggleConsole(false);
+            admOpenPanel();
+            return;
+        }
+'        conPrint("> " + raw);
+        if (lower === "admin" || lower === "admin 31" || lower === "admin31") {
             if (admOn) {
                 conPrint("[OK] Admin menüsü açılıyor...", "ok");
                 toggleConsole(false);
