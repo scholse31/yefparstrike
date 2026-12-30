@@ -2612,7 +2612,7 @@ function startFps(net) {
         try {
             const loader = new THREE.GLTFLoader();
             loader.parse(soldierGlbBuf.slice(0), "", (gltf) => {
-                if (destroyed || !o.ch || o.ch.glbRoot) return;
+                if (destroyed || !o.ch || o.ch.glbRoot || o.ch.customCharAttached) return;
                 const model = gltf.scene;
                 model.scale.setScalar(1.0);
                 // Soldier.glb varsayılan olarak -Z yönüne bakar; grp.rotation.y = o.yaw ile tam uyumlu!
