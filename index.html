@@ -1121,7 +1121,7 @@ function buildCsTacticalArms(spec, team) {
         if (gripRot) handGrp.rotation.set(gripRot[0], gripRot[1], gripRot[2]);
 
         const side = isRight ? 1 : -1;
-        if (window._gloveSinglePair) {
+        if (false && window._gloveSinglePair) {
             // Tek eldiven (z>0 / z<0 ayrılmış gerçek 3D sağ ve sol taktik eldiven, bilek=+Z, parmaklar=-Z!)
             const gSrc = isRight ? window._gloveSinglePair.right : window._gloveSinglePair.left;
             const gClone = gSrc.clone(true);
@@ -1180,27 +1180,40 @@ function buildCsTacticalArms(spec, team) {
             knuck.position.set(0, 0.026, -0.024);
             handGrp.add(knuck);
 
-            // Kapalı sarılı parmaklar (kabzayı / bıçak sapını 100% sarar!)
-            for (let fi = 0; fi < 3; fi++) {
-                const f1 = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.017, 0.044), matGlove);
-                f1.position.set(-side * 0.028, 0.008 - fi * 0.019, -0.030);
-                f1.rotation.y = side * 0.85;
-                handGrp.add(f1);
-                const tip = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.015, 0.024), matSkin);
-                tip.position.set(-side * 0.040, 0.008 - fi * 0.019, -0.012);
-                tip.rotation.y = side * 1.45;
-                handGrp.add(tip);
+            // Four separate fingers, each with a curled second joint. The index
+            // stays slightly straighter for the trigger; the other three close
+            // around the grip instead of forming a flat open palm.
+            const fingerXs = [-0.027, -0.009, 0.010, 0.028];
+            const fingerYs = [0.023, 0.008, -0.009, -0.025];
+            for (let fi = 0; fi < 4; fi++) {
+                const isIndex = fi === 0;
+                const root = new THREE.Group();
+                root.position.set(side * fingerXs[fi], fingerYs[fi], -0.030);
+                root.rotation.y = side * (isIndex && !isFist ? 0.10 : 0.30 + fi * 0.05);
+                const first = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, isIndex && !isFist ? 0.040 : 0.030), matGlove);
+                first.position.z = -0.015;
+                root.add(first);
+                const joint = new THREE.Group();
+                joint.position.z = isIndex && !isFist ? -0.036 : -0.028;
+                joint.rotation.x = isIndex && !isFist ? -0.08 : 0.82 + fi * 0.08;
+                const tip = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.013, 0.023), matGlove);
+                tip.position.z = -0.011;
+                joint.add(tip);
+                root.add(joint);
+                handGrp.add(root);
             }
-            // İşaret parmağı (silahta tetiğe uzanır, bıçakta yumrukta kıvrılır)
-            const idxFinger = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, isFist ? 0.042 : 0.056), matGlove);
-            idxFinger.position.set(-side * 0.022, 0.022, isFist ? -0.032 : -0.052);
-            idxFinger.rotation.y = isFist ? side * 0.85 : side * 0.25;
-            handGrp.add(idxFinger);
-            // Başparmak (kabzanın üstünden sarar)
-            const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.048), matSkin);
-            thumb.position.set(-side * 0.026, 0.030, -0.012);
-            thumb.rotation.set(0.25, side * 0.65, -side * 0.35);
-            handGrp.add(thumb);
+            // Two-part thumb crosses the palm and presses against the grip.
+            const thumbBase = new THREE.Group();
+            thumbBase.position.set(-side * 0.035, 0.025, -0.002);
+            thumbBase.rotation.set(0.18, side * 0.48, -side * 0.42);
+            const thumbA = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, 0.030), matGlove);
+            thumbA.position.z = -0.013;
+            thumbBase.add(thumbA);
+            const thumbTip = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.023), matGlove);
+            thumbTip.position.set(side * 0.008, 0.004, -0.033);
+            thumbTip.rotation.y = side * 0.35;
+            thumbBase.add(thumbTip);
+            handGrp.add(thumbBase);
         }
 
         // Bilek + önkol (omuz noktasından el bileğine otomatik 3D IK borusu!)
@@ -4132,14 +4145,14 @@ function startFps(net) {
             conInEl.type = "text"; conInEl.placeholder = "Komut yaz (help)...";
             $("conPrompt").textContent = ">";
             conPrint("> *******", "sys");
-            net.send({ action: "admin_auth", username: ADM_USER, password: raw });
+            wsSend({ action: "admin_auth", username: ADM_USER, password: raw });
             conPrint("[AUTH] Sunucu doğrulaması bekleniyor...", "sys");
             toggleConsole(false);
             return;
         }
         if (lower.startsWith("admin 31 ") || lower.startsWith("admin31 ")) {
             const pass = lower.startsWith("admin 31 ") ? raw.trim().split(/\s+/).slice(2).join(" ") : raw.trim().split(/\s+/).slice(1).join(" ");
-            net.send({ action: "admin_auth", username: ADM_USER, password: pass });
+            wsSend({ action: "admin_auth", username: ADM_USER, password: pass });
             conPrint("[AUTH] Sunucu doğrulaması bekleniyor...", "sys");
             toggleConsole(false);
             return;
@@ -4241,16 +4254,16 @@ function startFps(net) {
     window.admKick = function () {
         const target = $("admKickTarget") && $("admKickTarget").value;
         if (!admOn || !admToken || !target) return;
-        net.send({ action: "admin_action", token: admToken, op: "kick", target });
+        wsSend({ action: "admin_action", token: admToken, op: "kick", target });
     };
     window.admMapSelect = function () {
         if (!admOn || !admToken) return;
-        net.send({ action: "admin_action", token: admToken, op: "map_select" });
+        wsSend({ action: "admin_action", token: admToken, op: "map_select" });
         admClose();
     };
     window.admReturnLobby = function () {
         if (!admOn || !admToken) return;
-        net.send({ action: "admin_action", token: admToken, op: "return_lobby" });
+        wsSend({ action: "admin_action", token: admToken, op: "return_lobby" });
         admClose();
     };
     window.admToggle = function (what) {
@@ -4274,7 +4287,7 @@ function startFps(net) {
         $("admSpeedBtn").textContent = "Speed: " + admSpeed + "x"; $("admSpeedBtn").classList.toggle("on", admSpeed > 1);
         admEspCvs.style.display = admEsp ? "block" : "none";
         const featureState = { aim: admAim, silent: admSilent, esp: admEsp, god: admGod, noclip: admNoclip, fly: admFly, speed: admSpeed > 1 };
-        if (admToken) net.send({ action: "admin_action", token: admToken, op: "feature", feature: what, enabled: !!featureState[what] });
+        if (admToken) wsSend({ action: "admin_action", token: admToken, op: "feature", feature: what, enabled: !!featureState[what] });
     };
     window.admClose = function () {
         if (admPanel) admPanel.style.display = "none";
@@ -4839,27 +4852,16 @@ function startFps(net) {
                     const vb = ch.vbBones;
                     const moving = o.spd > 0.35;
                     if (moving) ch.walkT += dt * (4.2 + o.spd * 1.45);
-                    const amp = moving ? clamp(o.spd / 4.4, 0.15, 1.0) : 0;
-                    const sw = Math.sin(ch.walkT) * amp * 0.42;
-                    const kneeR = Math.max(0, -Math.sin(ch.walkT)) * amp * 0.48;
-                    const kneeL = Math.max(0, Math.sin(ch.walkT)) * amp * 0.48;
-                    // Başlangıç (restQ) rotasyonunun ÜZERİNE küçük göreceli adım açısı uygula -> bacaklar asla ters dönmez!
-                    const _qStep = new THREE.Quaternion(), _axZ = new THREE.Vector3(0, 0, 1);
-                    const applyRel = (arr, ang) => {
-                        _qStep.setFromAxisAngle(_axZ, ang);
-                        for (let i = 0; i < arr.length; i++) {
-                            const b = arr[i];
-                            if (b.userData._restQ) b.quaternion.copy(b.userData._restQ).multiply(_qStep);
-                        }
-                    };
-                    applyRel(vb.rThighs, sw);
-                    applyRel(vb.lThighs, -sw);
-                    applyRel(vb.rCalves, -kneeR);
-                    applyRel(vb.lCalves, -kneeL);
+                    // Keep the imported character's leg rest pose. The FBX leg bones use
+                    // a different local axis than the old Z-axis swing, which twisted
+                    // the knees and pushed the feet below the floor while walking.
+                    for (const leg of [...vb.rThighs, ...vb.lThighs, ...vb.rCalves, ...vb.lCalves]) {
+                        if (leg.userData._restQ) leg.quaternion.copy(leg.userData._restQ);
+                    }
 
                     const isKn = (o.w === KNIFE_IDX);
                     const isPis = (o.w === 1);
-                    const bob = moving ? Math.abs(Math.cos(ch.walkT)) * 0.025 * amp : 0;
+                    const bob = moving ? Math.abs(Math.cos(ch.walkT)) * 0.012 : 0;
                     if (ch.glbHand) ch.glbHand.position.set(isKn ? 0.22 : 0.14, 1.24 + bob, isKn ? -0.32 : -0.30);
 
                     ch.grp.updateMatrixWorld(true);
