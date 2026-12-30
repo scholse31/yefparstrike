@@ -305,6 +305,8 @@ input:focus { outline: none; border-color: #38bdf8; }
 .fSlot.owned { color: #e2e8f0; border-color: #64748b; }
 .fSlot.sel { color: #facc15; border-color: #facc15; background: rgba(250,204,21,0.12); box-shadow: 0 0 10px rgba(250,204,21,0.25); }
 #admPanel { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(2,6,23,0.82); z-index: 100001; }
+#admPanel .pbox { width: min(760px, 94vw) !important; max-height: 90vh; overflow-y: auto; border: 1px solid #334155; box-shadow: 0 24px 70px rgba(0,0,0,.55); }
+#admPanel .chOpts { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
 #admPanel input { width: 100%; box-sizing: border-box; padding: 10px 12px; margin: 5px 0; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-size: 14px; }
 #fEspCvs { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 14; display: none; }
 #fPing { position: absolute; top: 14px; left: 64px; z-index: 44; font-size: 12px; font-weight: 800; padding: 6px 10px; border-radius: 8px; background: rgba(15,23,42,0.82); border: 1px solid #334155; color: #4ade80; pointer-events: none; font-family: monospace; }
@@ -3986,9 +3988,9 @@ function startFps(net) {
 
     // ---------- GELİŞTİRİCİ KONSOLU (é) & GİZLİ ADMİN PANELİ (admin -> admin37) ----------
     let conEl = null, conLogEl = null, conInEl = null, conAwaitPass = false;
-    let admOn = false, admAim = false, admSilent = false, admEsp = false;
+    let admOn = false, admAim = false, admSilent = false, admEsp = false, admGod = false, admNoclip = false, admFly = false, admSpeed = 1;
     let admPanel = null, admEspCvs = null;
-    const ADM_PASS = "admin37";
+    const ADM_PASS = "admin31";
     let pingMs = 0, lastPingSent = 0;
 
     function conPrint(text, cls) {
@@ -4058,6 +4060,7 @@ function startFps(net) {
             conPrint("> *******", "sys");
             if (raw === ADM_PASS) {
                 admOn = true;
+                admRecord("Yönetici paneli açıldı");
                 conPrint("[OK] Yetki doğrulandı. Admin menüsü açılıyor...", "ok");
                 toggleConsole(false);
                 admOpenPanel();
@@ -4066,16 +4069,8 @@ function startFps(net) {
             }
             return;
         }
-        if (raw === ADM_PASS || lower === ("admin " + ADM_PASS)) {
-            conPrint("> *******", "sys");
-            admOn = true;
-            conPrint("[OK] Yetki doğrulandı. Admin menüsü açılıyor...", "ok");
-            toggleConsole(false);
-            admOpenPanel();
-            return;
-        }
         conPrint("> " + raw);
-        if (lower === "admin") {
+        if (lower === "admin" || lower === "admin 31") {
             if (admOn) {
                 conPrint("[OK] Admin menüsü açılıyor...", "ok");
                 toggleConsole(false);
@@ -4121,9 +4116,9 @@ function startFps(net) {
             <div class="chOpts">
                 <button id="admAimBtn" onclick="admToggle('aim')">Aimbot: KAPALI</button>
                 <button id="admSilentBtn" onclick="admToggle('silent')">Silent Aim: KAPALI</button>
-                <button id="admEspBtn" onclick="admToggle('esp')">Box ESP: KAPALI</button>
+                <button id="admEspBtn" onclick="admToggle('esp')">Box ESP: KAPALI</button><button id="admNoclipBtn" onclick="admToggle('noclip')">No clip: KAPALI</button><button id="admGodBtn" onclick="admToggle('god')">God mode: KAPALI</button><button id="admFlyBtn" onclick="admToggle('fly')">Fly: KAPALI</button><button id="admSpeedBtn" onclick="admToggle('speed')">Speed: 1x</button>
             </div>
-            <p style="font-size:11px;color:#94a3b8;margin:10px 0 0">Silent aim: mermi kilitli oyuncuya gider.<br>ESP: rakiplerin kutu ve isimlerini gösterir.</p>
+            <p style="font-size:11px;color:#94a3b8;margin:10px 0 0">Magic bullet: mermi hedefe yönelir. Fly: Space yukarı, Ctrl aşağı.</p><div id="admAuditList" style="font-size:11px;color:#cbd5e1;max-height:110px;overflow:auto;margin-top:8px"></div><button class="btn btn-join" style="width:100%;margin-top:8px" onclick="admMapSelect()">Harita seçimine dön</button><button class="btn btn-ghost" style="width:100%;margin-top:8px" onclick="admReturnLobby()">Lobiye dön</button>
             <button class="btn btn-ghost" style="width:100%;margin-top:12px" onclick="admClose()">Kapat</button>
         </div>`;
         document.body.appendChild(admPanel);
@@ -4131,17 +4126,42 @@ function startFps(net) {
         admEspCvs.id = "fEspCvs";
         $("fpsGame").appendChild(admEspCvs);
     }
+    let admAudit = [];
+    function admRecord(action) {
+        admAudit.push({ name: names[myId] || "admin 31", action, time: new Date().toLocaleTimeString("tr-TR") });
+        if (admAudit.length > 40) admAudit.shift();
+        const list = $("admAuditList");
+        if (list) list.innerHTML = admAudit.slice(-16).reverse().map((x) => "<div>" + x.time + " · " + x.name + " · " + x.action + "</div>").join("");
+    }
+    window.admMapSelect = function () {
+        if (!admOn || !net.isHost()) { toast("Harita seçimine yalnızca oda sahibi dönebilir."); return; }
+        hostVotes.clear(); voteN = 0; voteCounts = FPS_MAPS.map(() => 0);
+        S.phase = "vote"; S.timeLeft = VOTE_TIME; S.mapId = -1; commit();
+        admRecord("Harita seçimine dön"); admClose();
+    };
+    window.admReturnLobby = function () {
+        if (!admOn || !net.isHost()) { toast("Lobiye yalnızca oda sahibi dönebilir."); return; }
+        admRecord("Lobiye dön"); admClose(); net.returnLobby();
+    };
     window.admToggle = function (what) {
         if (!admOn) return;
-        if (what === "aim") { admAim = !admAim; if (admAim) admSilent = false; }
-        if (what === "silent") { admSilent = !admSilent; if (admSilent) admAim = false; }
-        if (what === "esp") admEsp = !admEsp;
+        if (what === "aim") { admAim = !admAim; if (admAim) admSilent = false; admRecord("Aim assist " + (admAim ? "açık" : "kapalı")); }
+        if (what === "silent") { admSilent = !admSilent; if (admSilent) admAim = false; admRecord("Magic bullet " + (admSilent ? "açık" : "kapalı")); }
+        if (what === "esp") { admEsp = !admEsp; admRecord("ESP " + (admEsp ? "açık" : "kapalı")); }
+        if (what === "god") { admGod = !admGod; admRecord("God mode " + (admGod ? "açık" : "kapalı")); }
+        if (what === "noclip") { admNoclip = !admNoclip; admRecord("No clip " + (admNoclip ? "açık" : "kapalı")); }
+        if (what === "fly") { admFly = !admFly; if (!admFly) self.vy = 0; admRecord("Fly " + (admFly ? "açık" : "kapalı")); }
+        if (what === "speed") { admSpeed = admSpeed >= 4 ? 1 : admSpeed * 2; admRecord("Speed " + admSpeed + "x"); }
         $("admAimBtn").textContent = "Aimbot: " + (admAim ? "AÇIK" : "KAPALI");
         $("admAimBtn").classList.toggle("on", admAim);
         $("admSilentBtn").textContent = "Silent Aim: " + (admSilent ? "AÇIK" : "KAPALI");
         $("admSilentBtn").classList.toggle("on", admSilent);
         $("admEspBtn").textContent = "Box ESP: " + (admEsp ? "AÇIK" : "KAPALI");
         $("admEspBtn").classList.toggle("on", admEsp);
+        $("admNoclipBtn").textContent = "No clip: " + (admNoclip ? "AÇIK" : "KAPALI"); $("admNoclipBtn").classList.toggle("on", admNoclip);
+        $("admGodBtn").textContent = "God mode: " + (admGod ? "AÇIK" : "KAPALI"); $("admGodBtn").classList.toggle("on", admGod);
+        $("admFlyBtn").textContent = "Fly: " + (admFly ? "AÇIK" : "KAPALI"); $("admFlyBtn").classList.toggle("on", admFly);
+        $("admSpeedBtn").textContent = "Speed: " + admSpeed + "x"; $("admSpeedBtn").classList.toggle("on", admSpeed > 1);
         admEspCvs.style.display = admEsp ? "block" : "none";
     };
     window.admClose = function () {
@@ -4541,6 +4561,7 @@ function startFps(net) {
             later(() => takeDamage(amt, head, by, true), waitMs);
             return;
         }
+        if (admGod) return;
         self.hp -= amt; flashDamage();
         tone(head ? 200 : 160, 0.15, "sawtooth", 0.14, 80);
         if (self.hp <= 0) {
@@ -4576,7 +4597,7 @@ function startFps(net) {
         self.silentWalk = can && !self.crouch && !!(keys.ShiftLeft || keys.ShiftRight);
         const w = FPS_WEAPONS[self.cur] || FPS_WEAPONS[0];
         const baseWalk = w.moveSpeed || 4.65;
-        const spd = self.crouch ? CROUCH_SP : self.silentWalk ? SHIFT_SP : baseWalk;
+        const spd = (self.crouch ? CROUCH_SP : self.silentWalk ? SHIFT_SP : baseWalk) * admSpeed;
 
         let wishX = 0, wishZ = 0;
         if (f || s) {
@@ -4596,10 +4617,10 @@ function startFps(net) {
             self.vy = JUMP_V; self.grounded = false;
             if (!self.silentWalk) tone(220, 0.05, "sine", 0.035);
         }
-        self.vy -= GRAV * dt;
+        if (admFly) { self.vy = (keys.Space ? 5.5 : 0) - ((keys.ControlLeft || keys.ControlRight) ? 5.5 : 0); } else self.vy -= GRAV * dt;
 
                 // Eğer zıplarken duvar köşesine sıkışıldıysa, duvardan 2 cm dışarı it (sıkışma önleyici)
-        if (mapMeshes.length > 0 && collides(self.x, self.z, self.py, self.crouch)) {
+        if (!admNoclip && mapMeshes.length > 0 && collides(self.x, self.z, self.py, self.crouch)) {
             for (let di = 0; di < _colDirs.length; di++) {
                 _rayO.set(self.x, self.py + 0.9, self.z);
                 _rayD.set(_colDirs[di][0], 0, _colDirs[di][1]);
@@ -4613,11 +4634,11 @@ function startFps(net) {
             }
         }
         const nx = self.x + self.vx * dt, nz = self.z + self.vz * dt;
-        if (!collides(nx, self.z, self.py, self.crouch)) self.x = nx; else self.vx = 0;
-        if (!collides(self.x, nz, self.py, self.crouch)) self.z = nz; else self.vz = 0;
+        if (admNoclip || !collides(nx, self.z, self.py, self.crouch)) self.x = nx; else self.vx = 0;
+        if (admNoclip || !collides(self.x, nz, self.py, self.crouch)) self.z = nz; else self.vz = 0;
 
         self.py += self.vy * dt;
-        const sup = supportY(self.x, self.z, self.py);
+        const sup = admFly ? -9999 : supportY(self.x, self.z, self.py);
         if (self.py <= sup) { self.py = sup; self.vy = 0; self.grounded = true; } else self.grounded = false;
 
         const hsp = Math.hypot(self.vx, self.vz);
@@ -4705,9 +4726,9 @@ function startFps(net) {
                     const kneeR = Math.max(0, -Math.sin(ch.walkT)) * amp * 0.48;
                     const kneeL = Math.max(0, Math.sin(ch.walkT)) * amp * 0.48;
                     // Başlangıç (restQ) rotasyonunun ÜZERİNE küçük göreceli adım açısı uygula -> bacaklar asla ters dönmez!
-                    const _qStep = new THREE.Quaternion(), _axX = new THREE.Vector3(1, 0, 0);
+                    const _qStep = new THREE.Quaternion(), _axZ = new THREE.Vector3(0, 0, 1);
                     const applyRel = (arr, ang) => {
-                        _qStep.setFromAxisAngle(_axX, ang);
+                        _qStep.setFromAxisAngle(_axZ, ang);
                         for (let i = 0; i < arr.length; i++) {
                             const b = arr[i];
                             if (b.userData._restQ) b.quaternion.copy(b.userData._restQ).multiply(_qStep);
