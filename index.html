@@ -3528,10 +3528,10 @@ function startFps(net) {
         if (!Number.isInteger(mi) || mi < 0 || mi >= FPS_MAPS.length || S.phase !== "vote") return;
         myVote = mi;
         renderVoteModal();
-        const host = net.state() && net.state().host;
         if (net.isHost()) hostAddVote(net.myId(), mi);
-        else if (host) net.send({ k: "vote", m: mi }, host);
-        else { toast("Host bağlantısı hazır değil; tekrar dene."); return; }
+        // Broadcast the vote through the room relay; the host is the only client
+        // that records it. This avoids stale host IDs silently dropping a vote.
+        else net.send({ k: "vote", m: mi });
         tone(600, 0.06, "square", 0.06);
     };
     let hostVotes = new Map();
@@ -3543,6 +3543,7 @@ function startFps(net) {
         voteCounts = FPS_MAPS.map(() => 0);
         hostVotes.forEach((v) => { voteCounts[v] = (voteCounts[v] || 0) + 1; });
         net.send({ k: "V", c: voteCounts, n: voteN });
+        renderVoteModal();
         if (voteN >= net.state().players.length) hostChooseMap();
     }
     function hostChooseMap() {
