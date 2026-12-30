@@ -518,6 +518,7 @@ const IS_TOUCH = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
 
 let ws = null;
 let wsReady = false;
+let wsPingTimer = 0;
 let myId = null;
 let roomState = null;
 let currentGame = null;
@@ -538,6 +539,9 @@ function connect() {
     ws = new WebSocket(WS_URL);
     ws.onopen = () => {
         wsReady = true;
+        clearInterval(wsPingTimer);
+        wsSend({ action: "ping", clientTime: Date.now() });
+        wsPingTimer = setInterval(() => { if (wsReady) wsSend({ action: "ping", clientTime: Date.now() }); }, 3000);
         $("connBanner").classList.add("hidden");
         if (!tryRejoin()) $("connBanner").classList.add("hidden");
     };
@@ -548,6 +552,7 @@ function connect() {
     });
     ws.onclose = () => {
         wsReady = false;
+        clearInterval(wsPingTimer);
         if (currentGame) { currentGame.destroy(); currentGame = null; }
         roomState = null; myId = null;
         showScreen("menu");
@@ -604,6 +609,17 @@ function onWsMessage(event) {
         case "relay": if (currentGame) currentGame.onRelay(msg.from, msg.data); break;
         case "chat": appendChat(msg.from, msg.text, msg.team); break;
         case "signal": handleSignal(msg); break;
+        case "pong": {
+            const rtt = Math.max(0, Date.now() - Number(msg.clientTime || Date.now()));
+            window.__serverPingMs = rtt;
+            const pingEl = $("fPing");
+            if (pingEl) { pingEl.textContent = "📶 " + rtt + " ms"; pingEl.style.color = rtt < 85 ? "#4ade80" : rtt < 160 ? "#facc15" : "#f87171"; }
+            break;
+        }
+        case "admin_auth_result": case "admin_audit": case "admin_result":
+            if (currentGame && currentGame.onAdminMessage) currentGame.onAdminMessage(msg);
+            else if (msg.type === "admin_auth_result" && !msg.ok) showError(msg.message || "Admin girişi reddedildi.");
+            break;
         case "countdown":
             // sunucu taraflı geri sayım: herkeste birebir aynı değer
             if (currentGame && currentGame.onCountdown) currentGame.onCountdown(msg);
@@ -1985,13 +2001,44 @@ function startFps(net) {
         scene.remove(mapGroup);
         mapGroup.traverse((o) => {
             if (o.geometry) o.geometry.dispose();
-            if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map && !Object.values(texCache).includes(m.map)) m.map.dispose(); m.dispose(); }); }
+            if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map && !Object.values(texCache).includes(m.map) && !Object.values(surfaceDetailMaps).includes(m.map)) m.map.dispose(); m.dispose(); }); }
         });
         mapGroup = null; solids.length = 0; ramps.length = 0; mapMeshes.length = 0;
     }
 
     // Prosedürel Gerçekçi Doku Üreteçleri
     const texCache = {};
+    // Hafif prosedürel PBR yüzey haritaları: displacement, normal ve ambient occlusion.
+    function makeSurfaceDetailMaps() {
+        const size = 128;
+        const height = new Uint8ClampedArray(size * size * 4);
+        const normal = new Uint8ClampedArray(size * size * 4);
+        const ao = new Uint8ClampedArray(size * size * 4);
+        const values = new Float32Array(size * size);
+        for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+            const i = y * size + x;
+            const grain = (Math.sin(x * 0.31 + Math.sin(y * 0.11) * 2) + Math.cos(y * 0.27 + Math.sin(x * 0.08) * 2)) * 8;
+            values[i] = 128 + grain + (Math.random() - 0.5) * 12;
+        }
+        for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+            const i = y * size + x, l = y * size + (x + size - 1) % size, r = y * size + (x + 1) % size;
+            const u = ((y + size - 1) % size) * size + x, d = ((y + 1) % size) * size + x;
+            const dx = (values[l] - values[r]) / 255, dy = (values[u] - values[d]) / 255;
+            const nx = -dx * 2, ny = -dy * 2, nz = 1, inv = 1 / Math.hypot(nx, ny, nz);
+            height.set([values[i], values[i], values[i], 255], i * 4);
+            normal.set([(nx * inv * 0.5 + 0.5) * 255, (ny * inv * 0.5 + 0.5) * 255, (nz * inv * 0.5 + 0.5) * 255, 255], i * 4);
+            const shade = Math.max(0.72, Math.min(1, 0.91 + grain / 180 + (Math.random() - 0.5) * 0.08)) * 255;
+            ao.set([shade, shade, shade, 255], i * 4);
+        }
+        const texture = (data) => {
+            const cv = document.createElement("canvas"); cv.width = cv.height = size;
+            cv.getContext("2d").putImageData(new ImageData(data, size, size), 0, 0);
+            const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(8, 8);
+            return tex;
+        };
+        return { displacement: texture(height), normal: texture(normal), ao: texture(ao) };
+    }
+    const surfaceDetailMaps = makeSurfaceDetailMaps();
     function getContainerTex(colHex, text) {
         const key = "cnt_" + colHex + "_" + text;
         if (texCache[key]) return texCache[key];
@@ -2052,7 +2099,10 @@ function startFps(net) {
         mapGroup = new THREE.Group();
         scene.add(mapGroup);
 
-        const matFloor = new THREE.MeshStandardMaterial({ color: def.floor, roughness: 0.92, metalness: 0.04 });
+        const matFloor = new THREE.MeshStandardMaterial({ color: def.floor, roughness: 0.92, metalness: 0.04,
+            displacementMap: surfaceDetailMaps.displacement, displacementScale: 0.035,
+            normalMap: surfaceDetailMaps.normal, normalScale: new THREE.Vector2(0.34, 0.34),
+            aoMap: surfaceDetailMaps.ao, aoMapIntensity: 0.28 });
         const matWall = new THREE.MeshStandardMaterial({ color: def.wall, roughness: 0.86, metalness: 0.06 });
         const matCrate = new THREE.MeshStandardMaterial({ map: getCrateTex(def.crate), roughness: 0.85, metalness: 0.05 });
         const matMetal = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.8 });
@@ -2065,21 +2115,20 @@ function startFps(net) {
 
         // Taban Zemini
         if (!def.realObjMap) {
-            const floor = new THREE.Mesh(new THREE.BoxGeometry(mapSz + 4, 0.4, mapSz + 4), matFloor);
-            floor.position.y = -0.2; floor.receiveShadow = true;
+            const floorGeo = new THREE.PlaneGeometry(mapSz + 4, mapSz + 4, 96, 96);
+            floorGeo.setAttribute("uv2", floorGeo.attributes.uv.clone());
+            const floor = new THREE.Mesh(floorGeo, matFloor);
+            floor.rotation.x = -Math.PI / 2; floor.position.y = -0.015; floor.receiveShadow = true;
             mapGroup.add(floor);
         }
 
         const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+        const boxInstances = new Map();
         function addBox(cx, cz, w, d, h, mat, solid, yOff) {
             const y0 = yOff || 0;
-            const m = new THREE.Mesh(boxGeo, mat);
-            m.scale.set(w, h, d);
-            m.position.set(cx, y0 + h / 2, cz);
-            m.castShadow = true; m.receiveShadow = true;
-            mapGroup.add(m);
+            if (!boxInstances.has(mat)) boxInstances.set(mat, []);
+            boxInstances.get(mat).push({ x: cx, y: y0 + h / 2, z: cz, w, h, d });
             if (solid) solids.push({ x0: cx - w / 2, x1: cx + w / 2, y0, y1: y0 + h, z0: cz - d / 2, z1: cz + d / 2 });
-            return m;
         }
 
         const b = {
@@ -2196,6 +2245,20 @@ function startFps(net) {
         };
 
         def.build(b);
+        // Aynı materyaldeki sabit kutuları tek GPU draw call içinde çiz.
+        const instanceTransform = new THREE.Object3D();
+        for (const [material, transforms] of boxInstances) {
+            if (!transforms.length) continue;
+            const batch = new THREE.InstancedMesh(boxGeo, material, transforms.length);
+            batch.castShadow = true; batch.receiveShadow = true;
+            transforms.forEach((t, i) => {
+                instanceTransform.position.set(t.x, t.y, t.z);
+                instanceTransform.scale.set(t.w, t.h, t.d);
+                instanceTransform.updateMatrix(); batch.setMatrixAt(i, instanceTransform.matrix);
+            });
+            batch.instanceMatrix.needsUpdate = true;
+            mapGroup.add(batch);
+        }
 
         // Işıklar
         const hemi = new THREE.HemisphereLight(def.hemiS, def.hemiG, def.hemiI);
@@ -2221,6 +2284,15 @@ function startFps(net) {
         );
         sunDisc.position.set(def.sunP[0] * 2.2, def.sunP[1] * 2.2, def.sunP[2] * 2.2);
         mapGroup.add(sunDisc);
+        // Seçici, düşük maliyetli bloom halesi.
+        const haloCv = document.createElement("canvas"); haloCv.width = haloCv.height = 128;
+        const haloCtx = haloCv.getContext("2d");
+        const haloGrad = haloCtx.createRadialGradient(64, 64, 2, 64, 64, 62);
+        haloGrad.addColorStop(0, "rgba(255,244,210,0.42)"); haloGrad.addColorStop(0.28, "rgba(255,211,145,0.18)"); haloGrad.addColorStop(1, "rgba(255,190,110,0)");
+        haloCtx.fillStyle = haloGrad; haloCtx.fillRect(0, 0, 128, 128);
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(haloCv), color: 0xfff0cf,
+            transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+        halo.position.copy(sunDisc.position); halo.scale.set(20, 20, 1); mapGroup.add(halo);
     }
 
     // ---------- HAZIR 3D KARAKTER ASSETİ (Soldier.glb + Animasyonlar) + YÜKSELTİLMİŞ YEDEK ----------
@@ -3990,7 +4062,8 @@ function startFps(net) {
     let conEl = null, conLogEl = null, conInEl = null, conAwaitPass = false;
     let admOn = false, admAim = false, admSilent = false, admEsp = false, admGod = false, admNoclip = false, admFly = false, admSpeed = 1;
     let admPanel = null, admEspCvs = null;
-    const ADM_PASS = "admin31";
+    const ADM_USER = "admin 31";
+    let admToken = null;
     let pingMs = 0, lastPingSent = 0;
 
     function conPrint(text, cls) {
@@ -4058,25 +4131,19 @@ function startFps(net) {
             conInEl.type = "text"; conInEl.placeholder = "Komut yaz (help)...";
             $("conPrompt").textContent = ">";
             conPrint("> *******", "sys");
-            if (raw === ADM_PASS) {
-                admOn = true;
-                admRecord("Yönetici paneli açıldı");
-                conPrint("[OK] Yetki doğrulandı. Admin menüsü açılıyor...", "ok");
-                toggleConsole(false);
-                admOpenPanel();
-            } else {
-                conPrint("[ERR] Geçersiz şifre.", "err");
-            }
-            return;
-        }
-'        if (lower === "admin 31 admin31" || lower === "admin31 admin31") {
-            admOn = true;
-            admRecord("Yönetici paneli açıldı");
+            net.send({ action: "admin_auth", username: ADM_USER, password: raw });
+            conPrint("[AUTH] Sunucu doğrulaması bekleniyor...", "sys");
             toggleConsole(false);
-            admOpenPanel();
             return;
         }
-'        conPrint("> " + raw);
+        if (lower.startsWith("admin 31 ") || lower.startsWith("admin31 ")) {
+            const pass = lower.startsWith("admin 31 ") ? raw.trim().split(/\s+/).slice(2).join(" ") : raw.trim().split(/\s+/).slice(1).join(" ");
+            net.send({ action: "admin_auth", username: ADM_USER, password: pass });
+            conPrint("[AUTH] Sunucu doğrulaması bekleniyor...", "sys");
+            toggleConsole(false);
+            return;
+        }
+        conPrint("> " + raw);
         if (lower === "admin" || lower === "admin 31" || lower === "admin31") {
             if (admOn) {
                 conPrint("[OK] Admin menüsü açılıyor...", "ok");
@@ -4125,7 +4192,7 @@ function startFps(net) {
                 <button id="admSilentBtn" onclick="admToggle('silent')">Silent Aim: KAPALI</button>
                 <button id="admEspBtn" onclick="admToggle('esp')">Box ESP: KAPALI</button><button id="admNoclipBtn" onclick="admToggle('noclip')">No clip: KAPALI</button><button id="admGodBtn" onclick="admToggle('god')">God mode: KAPALI</button><button id="admFlyBtn" onclick="admToggle('fly')">Fly: KAPALI</button><button id="admSpeedBtn" onclick="admToggle('speed')">Speed: 1x</button>
             </div>
-            <p style="font-size:11px;color:#94a3b8;margin:10px 0 0">Magic bullet: mermi hedefe yönelir. Fly: Space yukarı, Ctrl aşağı.</p><div id="admAuditList" style="font-size:11px;color:#cbd5e1;max-height:110px;overflow:auto;margin-top:8px"></div><button class="btn btn-join" style="width:100%;margin-top:8px" onclick="admMapSelect()">Harita seçimine dön</button><button class="btn btn-ghost" style="width:100%;margin-top:8px" onclick="admReturnLobby()">Lobiye dön</button>
+            <p style="font-size:11px;color:#94a3b8;margin:10px 0 0">Magic bullet: mermi hedefe yönelir. Fly: Space yukarı, Ctrl aşağı.</p><div class="sect" style="margin-top:12px">ODA YÖNETİMİ</div><select id="admKickTarget" style="width:100%;padding:9px;border-radius:8px"></select><button class="btn btn-ghost" style="width:100%;margin-top:6px" onclick="admKick()">Oyuncuyu odadan at</button><div id="admAuditList" style="font-size:11px;color:#cbd5e1;max-height:110px;overflow:auto;margin-top:8px"></div><button class="btn btn-join" style="width:100%;margin-top:8px" onclick="admMapSelect()">Harita seçimine dön</button><button class="btn btn-ghost" style="width:100%;margin-top:8px" onclick="admReturnLobby()">Lobiye dön</button>
             <button class="btn btn-ghost" style="width:100%;margin-top:12px" onclick="admClose()">Kapat</button>
         </div>`;
         document.body.appendChild(admPanel);
@@ -4135,20 +4202,55 @@ function startFps(net) {
     }
     let admAudit = [];
     function admRecord(action) {
-        admAudit.push({ name: names[myId] || "admin 31", action, time: new Date().toLocaleTimeString("tr-TR") });
+        admAudit.push({ name: names[myId] || ADM_USER, action, time: new Date().toLocaleTimeString("tr-TR") });
         if (admAudit.length > 40) admAudit.shift();
         const list = $("admAuditList");
-        if (list) list.innerHTML = admAudit.slice(-16).reverse().map((x) => "<div>" + x.time + " · " + x.name + " · " + x.action + "</div>").join("");
+        if (list) {
+            list.replaceChildren();
+            admAudit.slice(-16).reverse().forEach((x) => {
+                const row = document.createElement("div");
+                row.textContent = x.time + " · " + x.name + " · " + x.action;
+                list.appendChild(row);
+            });
+        }
     }
+    function admLoadAudit(entries) {
+        admAudit = (entries || []).map((x) => ({
+            name: x.actor || x.name || "?",
+            action: x.action || "İşlem",
+            time: x.time ? new Date(x.time).toLocaleTimeString("tr-TR") : "",
+        }));
+        const list = $("admAuditList");
+        if (!list) return;
+        list.replaceChildren();
+        admAudit.slice(-16).reverse().forEach((x) => {
+            const row = document.createElement("div");
+            row.textContent = x.time + " · " + x.name + " · " + x.action;
+            list.appendChild(row);
+        });
+    }
+    function admRefreshTargets() {
+        const select = $("admKickTarget");
+        if (!select) return;
+        const previous = select.value;
+        select.replaceChildren(new Option("Oyuncu seç…", ""));
+        Object.keys(others).forEach((id) => select.add(new Option(names[id] || id, id)));
+        if (Array.from(select.options).some((x) => x.value === previous)) select.value = previous;
+    }
+    window.admKick = function () {
+        const target = $("admKickTarget") && $("admKickTarget").value;
+        if (!admOn || !admToken || !target) return;
+        net.send({ action: "admin_action", token: admToken, op: "kick", target });
+    };
     window.admMapSelect = function () {
-        if (!admOn || !net.isHost()) { toast("Harita seçimine yalnızca oda sahibi dönebilir."); return; }
-        hostVotes.clear(); voteN = 0; voteCounts = FPS_MAPS.map(() => 0);
-        S.phase = "vote"; S.timeLeft = VOTE_TIME; S.mapId = -1; commit();
-        admRecord("Harita seçimine dön"); admClose();
+        if (!admOn || !admToken) return;
+        net.send({ action: "admin_action", token: admToken, op: "map_select" });
+        admClose();
     };
     window.admReturnLobby = function () {
-        if (!admOn || !net.isHost()) { toast("Lobiye yalnızca oda sahibi dönebilir."); return; }
-        admRecord("Lobiye dön"); admClose(); net.returnLobby();
+        if (!admOn || !admToken) return;
+        net.send({ action: "admin_action", token: admToken, op: "return_lobby" });
+        admClose();
     };
     window.admToggle = function (what) {
         if (!admOn) return;
@@ -4170,6 +4272,8 @@ function startFps(net) {
         $("admFlyBtn").textContent = "Fly: " + (admFly ? "AÇIK" : "KAPALI"); $("admFlyBtn").classList.toggle("on", admFly);
         $("admSpeedBtn").textContent = "Speed: " + admSpeed + "x"; $("admSpeedBtn").classList.toggle("on", admSpeed > 1);
         admEspCvs.style.display = admEsp ? "block" : "none";
+        const featureState = { aim: admAim, silent: admSilent, esp: admEsp, god: admGod, noclip: admNoclip, fly: admFly, speed: admSpeed > 1 };
+        if (admToken) net.send({ action: "admin_action", token: admToken, op: "feature", feature: what, enabled: !!featureState[what] });
     };
     window.admClose = function () {
         if (admPanel) admPanel.style.display = "none";
@@ -4181,6 +4285,12 @@ function startFps(net) {
         admEnsure();
         admPanel.style.display = "flex";
         inMenu = true;
+        admRefreshTargets();
+        const auditList = $("admAuditList");
+        if (auditList) {
+            auditList.replaceChildren();
+            admAudit.slice(-16).reverse().forEach((x) => { const row = document.createElement("div"); row.textContent = x.time + " · " + x.name + " · " + x.action; auditList.appendChild(row); });
+        }
         if (document.exitPointerLock) document.exitPointerLock();
     }
     function admLockedTarget() {
@@ -5262,6 +5372,23 @@ function startFps(net) {
 
     return {
         onCountdown: () => {},
+        onAdminMessage(msg) {
+            if (msg.type === "admin_auth_result") {
+                if (!msg.ok) { toast(msg.message || "Admin girişi reddedildi."); return; }
+                admToken = msg.token;
+                admOn = true;
+                admLoadAudit(msg.entries || []);
+                admRecord("Yönetici paneli açıldı");
+                admOpenPanel();
+            } else if (msg.type === "admin_audit") {
+                admLoadAudit(msg.entries || []);
+            } else if (msg.type === "admin_result" && msg.op === "kick") {
+                toast("Oyuncu odadan çıkarıldı.");
+            } else if (msg.type === "admin_result" && msg.op === "map_select" && net.isHost()) {
+                hostVotes.clear(); voteN = 0; voteCounts = FPS_MAPS.map(() => 0);
+                S.phase = "vote"; S.timeLeft = VOTE_TIME; S.mapId = -1; commit();
+            }
+        },
         onRelay(from, d) {
             switch (d.k) {
                 case "p": {
@@ -5286,6 +5413,12 @@ function startFps(net) {
                 case "V":
                     voteCounts = d.c || voteCounts; voteN = d.n || 0;
                     if (fpsVoteModal && fpsVoteModal.style.display !== "none") renderVoteModal();
+                    break;
+                case "admMapSelect":
+                    if (net.isHost()) {
+                        hostVotes.clear(); voteN = 0; voteCounts = FPS_MAPS.map(() => 0);
+                        S.phase = "vote"; S.timeLeft = VOTE_TIME; S.mapId = -1; commit();
+                    }
                     break;
                 case "vote": hostAddVote(from, d.m); break;
                 case "png":
@@ -5352,6 +5485,7 @@ function startFps(net) {
                 if (o.geometry) o.geometry.dispose();
                 if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
             });
+            Object.values(surfaceDetailMaps).forEach((tex) => tex.dispose());
             renderer.dispose();
             if (fpsVoteModal) { fpsVoteModal.remove(); fpsVoteModal = null; }
             if (wMenu) { wMenu.remove(); wMenu = null; }
