@@ -3,8 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>YefparStrike</title>
 <!-- Three.js ve GLTF / GLB Loader: Gerçekçi 3D Grafikler ve Harici 3D Model Bağlantısı -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -16,13 +14,6 @@
 html, body { background-color: #0f172a; color: #f8fafc; }
 body { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
 body.ingame { overflow: hidden; }
-#fpsGame { touch-action: none; overscroll-behavior: none; }
-#fpsCanvas { touch-action: none; }
-@supports (height: 100dvh) { body { min-height: 100dvh; } }
-@media (max-width: 900px) {
-    body.ingame { padding: 0; width: 100vw; height: 100vh; height: 100dvh; }
-    #gameRoot, #fpsGame { width: 100vw; height: 100vh; height: 100dvh; }
-}
 .card { background: #1e293b; padding: 30px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); width: 100%; max-width: 400px; text-align: center; }
 .card.wide { max-width: 580px; }
 .logo-container { margin-bottom: 20px; }
@@ -250,7 +241,7 @@ input:focus { outline: none; border-color: #38bdf8; }
 .routeVoteTitle { font-size: clamp(22px, 3.5vw, 36px); font-weight: 900; color: #38bdf8; letter-spacing: 1px; margin-bottom: 6px; }
 .routeVoteSub { font-size: 14px; color: #94a3b8; margin-bottom: 24px; line-height: 1.5; }
 .routeGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
-.routeCard { width: 100%; appearance: none; color: inherit; font: inherit; background: #1e293b; border: 2px solid #475569; border-radius: 12px; padding: 20px; text-align: left; cursor: pointer; transition: 0.2s; position: relative; }
+.routeCard { background: #1e293b; border: 2px solid #475569; border-radius: 12px; padding: 20px; text-align: left; cursor: pointer; transition: 0.2s; position: relative; }
 .routeCard:hover { border-color: #38bdf8; transform: translateY(-2px); }
 .routeCard.voted { border-color: #22c55e; background: rgba(34,197,94,0.12); box-shadow: 0 0 0 3px rgba(34,197,94,0.25); }
 .routeCard h3 { font-size: 17px; color: #f8fafc; margin-bottom: 6px; font-weight: 800; }
@@ -717,9 +708,7 @@ function toggleFullscreen() {
         const req = el.requestFullscreen || el.webkitRequestFullscreen;
         if (req) {
             const p = req.call(el);
-            if (p && p.catch) p.catch(() => { if (IS_TOUCH) toast("iPhone'da Safari paylaş menüsünden Ana Ekrana Ekle deyip oyunu simgesinden aç."); });
-        } else if (IS_TOUCH) {
-            toast("iPhone'da tam ekran için Safari paylaş menüsünden Ana Ekrana Ekle deyip oyunu simgesinden aç.");
+            if (p && p.catch) p.catch(() => {});
         }
         if (screen.orientation && screen.orientation.lock) {
             screen.orientation.lock("landscape").catch(() => {});
@@ -1132,7 +1121,7 @@ function buildCsTacticalArms(spec, team) {
         if (gripRot) handGrp.rotation.set(gripRot[0], gripRot[1], gripRot[2]);
 
         const side = isRight ? 1 : -1;
-        if (false && window._gloveSinglePair) {
+        if (window._gloveSinglePair) {
             // Tek eldiven (z>0 / z<0 ayrılmış gerçek 3D sağ ve sol taktik eldiven, bilek=+Z, parmaklar=-Z!)
             const gSrc = isRight ? window._gloveSinglePair.right : window._gloveSinglePair.left;
             const gClone = gSrc.clone(true);
@@ -1191,40 +1180,27 @@ function buildCsTacticalArms(spec, team) {
             knuck.position.set(0, 0.026, -0.024);
             handGrp.add(knuck);
 
-            // Four separate fingers, each with a curled second joint. The index
-            // stays slightly straighter for the trigger; the other three close
-            // around the grip instead of forming a flat open palm.
-            const fingerXs = [-0.027, -0.009, 0.010, 0.028];
-            const fingerYs = [0.023, 0.008, -0.009, -0.025];
-            for (let fi = 0; fi < 4; fi++) {
-                const isIndex = fi === 0;
-                const root = new THREE.Group();
-                root.position.set(side * fingerXs[fi], fingerYs[fi], -0.030);
-                root.rotation.y = side * (isIndex && !isFist ? 0.10 : 0.30 + fi * 0.05);
-                const first = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, isIndex && !isFist ? 0.040 : 0.030), matGlove);
-                first.position.z = -0.015;
-                root.add(first);
-                const joint = new THREE.Group();
-                joint.position.z = isIndex && !isFist ? -0.036 : -0.028;
-                joint.rotation.x = isIndex && !isFist ? -0.08 : 0.82 + fi * 0.08;
-                const tip = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.013, 0.023), matGlove);
-                tip.position.z = -0.011;
-                joint.add(tip);
-                root.add(joint);
-                handGrp.add(root);
+            // Kapalı sarılı parmaklar (kabzayı / bıçak sapını 100% sarar!)
+            for (let fi = 0; fi < 3; fi++) {
+                const f1 = new THREE.Mesh(new THREE.BoxGeometry(0.017, 0.017, 0.044), matGlove);
+                f1.position.set(-side * 0.028, 0.008 - fi * 0.019, -0.030);
+                f1.rotation.y = side * 0.85;
+                handGrp.add(f1);
+                const tip = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.015, 0.024), matSkin);
+                tip.position.set(-side * 0.040, 0.008 - fi * 0.019, -0.012);
+                tip.rotation.y = side * 1.45;
+                handGrp.add(tip);
             }
-            // Two-part thumb crosses the palm and presses against the grip.
-            const thumbBase = new THREE.Group();
-            thumbBase.position.set(-side * 0.035, 0.025, -0.002);
-            thumbBase.rotation.set(0.18, side * 0.48, -side * 0.42);
-            const thumbA = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, 0.030), matGlove);
-            thumbA.position.z = -0.013;
-            thumbBase.add(thumbA);
-            const thumbTip = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.023), matGlove);
-            thumbTip.position.set(side * 0.008, 0.004, -0.033);
-            thumbTip.rotation.y = side * 0.35;
-            thumbBase.add(thumbTip);
-            handGrp.add(thumbBase);
+            // İşaret parmağı (silahta tetiğe uzanır, bıçakta yumrukta kıvrılır)
+            const idxFinger = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, isFist ? 0.042 : 0.056), matGlove);
+            idxFinger.position.set(-side * 0.022, 0.022, isFist ? -0.032 : -0.052);
+            idxFinger.rotation.y = isFist ? side * 0.85 : side * 0.25;
+            handGrp.add(idxFinger);
+            // Başparmak (kabzanın üstünden sarar)
+            const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, 0.048), matSkin);
+            thumb.position.set(-side * 0.026, 0.030, -0.012);
+            thumb.rotation.set(0.25, side * 0.65, -side * 0.35);
+            handGrp.add(thumb);
         }
 
         // Bilek + önkol (omuz noktasından el bileğine otomatik 3D IK borusu!)
@@ -1670,9 +1646,7 @@ function buildRealDust2Map(mapGroup, mapMeshes) {
         }
         const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(matOpts));
         mesh.receiveShadow = true;
-        // The static Dust2 mesh is already textured and lit; rendering it into the
-        // shadow map on phones costs a full extra pass over the largest geometry.
-        mesh.castShadow = !IS_MOBILE;
+        mesh.castShadow = true;
         mapGroup.add(mesh);
         mapMeshes.push(mesh);
         meshCount++;
@@ -1918,7 +1892,7 @@ const FPS_MAPS = [
         build(b) { b.fbxMap("map_demo", 84); },
     },
     {
-        name: "TPS Arena (FBX)", icon: "🏟️", day: true, size: 96, fbxMapUrl: "map/tps_map_fpx.fbx",
+        name: "TPS Arena (FBX)", icon: "🏟️", day: true, size: 96, fbxMapUrl: "tps_map_fpx.fbx",
         desc: "Büyük 3D FBX Harita (tps_map_fpx.fbx): HTTP/yerel dosyadan yüklenir, hazır olmazsa Demo Arena açılır.",
         sky: 0x89bce2, fogD: 0.004, hemiS: 0xedf6ff, hemiG: 0x4b5563, hemiI: 0.88,
         sunC: 0xfff4d8, sunI: 1.38, sunP: [52, 82, 40],
@@ -1927,7 +1901,7 @@ const FPS_MAPS = [
             [[-24, -14], [-20, -16], [-26, -10], [-18, -12], [-22, -14]],
             [[24, 14], [20, 16], [26, 10], [18, 12], [22, 14]],
         ],
-        build(b) { b.fbxMapUrl("map/tps_map_fpx.fbx", 92); },
+        build(b) { b.fbxMapUrl("tps_map_fpx.fbx", 92); },
     },
 ];
 
@@ -1948,7 +1922,7 @@ function startFps(net) {
     try {
         renderer = new THREE.WebGLRenderer({ canvas: $("fpsCanvas"), antialias: !IS_MOBILE, powerPreference: "high-performance" });
     } catch (e) { toast("WebGL desteklenmiyor!"); return { onRelay() {}, onRoomState() {}, destroy() {} }; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1 : 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.25 : 1.5));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     if (THREE.sRGBEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
@@ -2254,21 +2228,19 @@ function startFps(net) {
             fbxMapUrl: (url, span) => {
                 if (!window.THREE || !THREE.FBXLoader) return;
                 const loader = new THREE.FBXLoader();
-                const targetGroup = mapGroup, targetMapId = builtMapId;
-                const applyLoadedMap = (obj, loadedSpan) => {
-                    if (destroyed || !mapGroup || mapGroup !== targetGroup || builtMapId !== targetMapId) return;
+                loader.load(url, (obj) => {
+                    if (destroyed || !mapGroup) return;
                     solids.length = 0;
-                    buildFbxMapIntoScene(obj, targetGroup, solids, loadedSpan || span || 92);
+                    buildFbxMapIntoScene(obj, mapGroup, solids, span || 92);
                     if (self && self.alive) respawn(false);
-                    toast(loadedSpan ? "ℹ️ TPS dosyası açılamadı; Demo Arena açıldı." : "🏟️ TPS Arena yüklendi!");
-                };
-                loader.load(url, (obj) => applyLoadedMap(obj), undefined, () => {
-                    // Keep all clients on a usable map if TPS download fails.
-                    loader.load("map/map_demo.fbx", (obj) => applyLoadedMap(obj, 84), undefined, () => {
-                        if (mapGroup === targetGroup && builtMapId === targetMapId) {
-                            toast("Harita dosyası yüklenemedi. Sayfayı yenileyip tekrar dene.");
-                        }
-                    });
+                    toast("🏟️ TPS Arena (FBX) yüklendi!");
+                }, undefined, () => {
+                    // file:// CORS veya dosya bulunamazsa anında gömülü map_demo.fbx yükle
+                    if (EMBEDDED_FBX_MODELS.map_demo) {
+                        const obj = loader.parse(_b64ToArrayBuffer(EMBEDDED_FBX_MODELS.map_demo), "");
+                        buildFbxMapIntoScene(obj, mapGroup, solids, span || 84);
+                        toast("ℹ️ Yerel file:// izni nedeniyle Demo Arena (FBX) açıldı");
+                    }
                 });
             },
         };
@@ -2295,7 +2267,7 @@ function startFps(net) {
         const sun = new THREE.DirectionalLight(def.sunC, def.sunI);
         sun.position.set(def.sunP[0], def.sunP[1], def.sunP[2]);
         sun.castShadow = true;
-        sun.shadow.mapSize.set(IS_MOBILE ? 512 : 2048, IS_MOBILE ? 512 : 2048);
+        sun.shadow.mapSize.set(IS_MOBILE ? 1024 : 2048, IS_MOBILE ? 1024 : 2048);
         const shR = mapSz * 0.62;
         sun.shadow.camera.left = -shR; sun.shadow.camera.right = shR;
         sun.shadow.camera.top = shR; sun.shadow.camera.bottom = -shR;
@@ -2496,11 +2468,8 @@ function startFps(net) {
             o.ch.glbMats = mats;
             if (!o.ch.glbHand) {
                 const holder = new THREE.Group();
-                // FBX character faces +Z in its own rig space; the character root
-                // flips it toward the arena's -Z. Keep the gun in that same rig space.
-                holder.position.set(0.14, 1.22, 0.30);
-                holder.rotation.y = Math.PI;
-                root.add(holder);
+                holder.position.set(0.14, 1.22, -0.30);
+                o.ch.grp.add(holder);
                 o.ch.glbHand = holder;
             }
             const prevW = o.ch.curW; o.ch.curW = -1;
@@ -3475,11 +3444,6 @@ function startFps(net) {
         if (!fpsVoteModal) {
             fpsVoteModal = document.createElement("div");
             fpsVoteModal.id = "fpsVoteModal";
-            fpsVoteModal.addEventListener("click", (event) => {
-                const card = event.target.closest("[data-map-index]");
-                if (!card || !fpsVoteModal.contains(card)) return;
-                fpsCastVote(Number(card.dataset.mapIndex));
-            });
             document.body.appendChild(fpsVoteModal);
         }
         renderVoteModal();
@@ -3506,12 +3470,12 @@ function startFps(net) {
                 </div>
                 <div class="routeGrid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
                     ${FPS_MAPS.map((m, i) => `
-                    <button type="button" class="routeCard ${myVote === i ? "voted" : ""}" data-map-index="${i}" aria-pressed="${myVote === i}">
+                    <div class="routeCard ${myVote === i ? "voted" : ""}" onclick="fpsCastVote(${i})">
                         <h3>${m.icon} ${m.name}</h3>
                         <div class="rMeta">☀️ GÜNDÜZ · TAM 3D</div>
                         <p>${m.desc}</p>
                         <span class="routeVotesTag">Oy: ${voteCounts[i] || 0}</span>
-                    </button>`).join("")}
+                    </div>`).join("")}
                 </div>
                 <div class="routeStatus">Oylama: ${voteN} / ${total} oyuncu oyladı • Mod: ${S.mode === "tdm" ? "Takımlı Ölüm Kalım" : "Rekabetçi"}</div>
             </div>`;
@@ -3524,13 +3488,9 @@ function startFps(net) {
         tone(520, 0.05, "square", 0.05);
     };
     window.fpsCastVote = function (mi) {
-        mi = Number(mi);
-        if (!Number.isInteger(mi) || mi < 0 || mi >= FPS_MAPS.length || S.phase !== "vote") return;
         myVote = mi;
         renderVoteModal();
         if (net.isHost()) hostAddVote(net.myId(), mi);
-        // Broadcast the vote through the room relay; the host is the only client
-        // that records it. This avoids stale host IDs silently dropping a vote.
         else net.send({ k: "vote", m: mi });
         tone(600, 0.06, "square", 0.06);
     };
@@ -3710,7 +3670,7 @@ function startFps(net) {
             return;
         }
         if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA")) return;
-        if (e.code === "Space" || e.code === "ControlLeft" || e.code === "ControlRight") e.preventDefault();
+        if (e.code === "Space") e.preventDefault();
         keys[e.code] = true;
         if (e.code === "Escape" && !IS_MOBILE) { togglePause(); return; }
         if (e.code === "KeyF") startInspect();
@@ -3722,9 +3682,7 @@ function startFps(net) {
         else if (e.code === "Digit2") switchWeapon(1);
         else if (e.code === "Digit3") switchWeapon(KNIFE_IDX);
     });
-    on(window, "keyup", (e) => { if (e.code === "ControlLeft" || e.code === "ControlRight") e.preventDefault(); keys[e.code] = false; });
-    // Keep pinch/zoom gestures from resizing the game while Ctrl is used to crouch.
-    on(window, "wheel", (e) => { if (currentGame && e.ctrlKey) e.preventDefault(); }, { passive: false });
+    on(window, "keyup", (e) => { keys[e.code] = false; });
     on(window, "blur", () => { for (const k in keys) keys[k] = false; fireHeld = false; });
 
     // ---------- MOBİL KONTROLLER ----------
@@ -4174,14 +4132,14 @@ function startFps(net) {
             conInEl.type = "text"; conInEl.placeholder = "Komut yaz (help)...";
             $("conPrompt").textContent = ">";
             conPrint("> *******", "sys");
-            wsSend({ action: "admin_auth", username: ADM_USER, password: raw });
+            net.send({ action: "admin_auth", username: ADM_USER, password: raw });
             conPrint("[AUTH] Sunucu doğrulaması bekleniyor...", "sys");
             toggleConsole(false);
             return;
         }
         if (lower.startsWith("admin 31 ") || lower.startsWith("admin31 ")) {
             const pass = lower.startsWith("admin 31 ") ? raw.trim().split(/\s+/).slice(2).join(" ") : raw.trim().split(/\s+/).slice(1).join(" ");
-            wsSend({ action: "admin_auth", username: ADM_USER, password: pass });
+            net.send({ action: "admin_auth", username: ADM_USER, password: pass });
             conPrint("[AUTH] Sunucu doğrulaması bekleniyor...", "sys");
             toggleConsole(false);
             return;
@@ -4283,16 +4241,16 @@ function startFps(net) {
     window.admKick = function () {
         const target = $("admKickTarget") && $("admKickTarget").value;
         if (!admOn || !admToken || !target) return;
-        wsSend({ action: "admin_action", token: admToken, op: "kick", target });
+        net.send({ action: "admin_action", token: admToken, op: "kick", target });
     };
     window.admMapSelect = function () {
         if (!admOn || !admToken) return;
-        wsSend({ action: "admin_action", token: admToken, op: "map_select" });
+        net.send({ action: "admin_action", token: admToken, op: "map_select" });
         admClose();
     };
     window.admReturnLobby = function () {
         if (!admOn || !admToken) return;
-        wsSend({ action: "admin_action", token: admToken, op: "return_lobby" });
+        net.send({ action: "admin_action", token: admToken, op: "return_lobby" });
         admClose();
     };
     window.admToggle = function (what) {
@@ -4316,7 +4274,7 @@ function startFps(net) {
         $("admSpeedBtn").textContent = "Speed: " + admSpeed + "x"; $("admSpeedBtn").classList.toggle("on", admSpeed > 1);
         admEspCvs.style.display = admEsp ? "block" : "none";
         const featureState = { aim: admAim, silent: admSilent, esp: admEsp, god: admGod, noclip: admNoclip, fly: admFly, speed: admSpeed > 1 };
-        if (admToken) wsSend({ action: "admin_action", token: admToken, op: "feature", feature: what, enabled: !!featureState[what] });
+        if (admToken) net.send({ action: "admin_action", token: admToken, op: "feature", feature: what, enabled: !!featureState[what] });
     };
     window.admClose = function () {
         if (admPanel) admPanel.style.display = "none";
@@ -4753,7 +4711,7 @@ function startFps(net) {
             f += -mob.mz; s += mob.mx;
             f = clamp(f, -1, 1); s = clamp(s, -1, 1);
         }
-        self.crouch = can && (keys.KeyC || keys.ControlLeft || keys.ControlRight);
+        self.crouch = can && (keys.KeyC || keys.ControlLeft);
         self.silentWalk = can && !self.crouch && !!(keys.ShiftLeft || keys.ShiftRight);
         const w = FPS_WEAPONS[self.cur] || FPS_WEAPONS[0];
         const baseWalk = w.moveSpeed || 4.65;
@@ -4881,27 +4839,37 @@ function startFps(net) {
                     const vb = ch.vbBones;
                     const moving = o.spd > 0.35;
                     if (moving) ch.walkT += dt * (4.2 + o.spd * 1.45);
-                    // Keep the imported character's leg rest pose. The FBX leg bones use
-                    // a different local axis than the old Z-axis swing, which twisted
-                    // the knees and pushed the feet below the floor while walking.
-                    for (const leg of [...vb.rThighs, ...vb.lThighs, ...vb.rCalves, ...vb.lCalves]) {
-                        if (leg.userData._restQ) leg.quaternion.copy(leg.userData._restQ);
-                    }
+                    const amp = moving ? clamp(o.spd / 4.4, 0.15, 1.0) : 0;
+                    const sw = Math.sin(ch.walkT) * amp * 0.42;
+                    const kneeR = Math.max(0, -Math.sin(ch.walkT)) * amp * 0.48;
+                    const kneeL = Math.max(0, Math.sin(ch.walkT)) * amp * 0.48;
+                    // Başlangıç (restQ) rotasyonunun ÜZERİNE küçük göreceli adım açısı uygula -> bacaklar asla ters dönmez!
+                    const _qStep = new THREE.Quaternion(), _axZ = new THREE.Vector3(0, 0, 1);
+                    const applyRel = (arr, ang) => {
+                        _qStep.setFromAxisAngle(_axZ, ang);
+                        for (let i = 0; i < arr.length; i++) {
+                            const b = arr[i];
+                            if (b.userData._restQ) b.quaternion.copy(b.userData._restQ).multiply(_qStep);
+                        }
+                    };
+                    applyRel(vb.rThighs, sw);
+                    applyRel(vb.lThighs, -sw);
+                    applyRel(vb.rCalves, -kneeR);
+                    applyRel(vb.lCalves, -kneeL);
 
                     const isKn = (o.w === KNIFE_IDX);
                     const isPis = (o.w === 1);
-                    const bob = moving ? Math.abs(Math.cos(ch.walkT)) * 0.012 : 0;
-                    if (ch.glbHand) ch.glbHand.position.set(isKn ? 0.22 : 0.14, 1.24 + bob, isKn ? 0.32 : 0.30);
+                    const bob = moving ? Math.abs(Math.cos(ch.walkT)) * 0.025 * amp : 0;
+                    if (ch.glbHand) ch.glbHand.position.set(isKn ? 0.22 : 0.14, 1.24 + bob, isKn ? -0.32 : -0.30);
 
                     ch.grp.updateMatrixWorld(true);
-                    ch.customRoot.updateMatrixWorld(true);
                     const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _vC = new THREE.Vector3();
                     const _qD = new THREE.Quaternion(), _qP = new THREE.Quaternion(), _qW = new THREE.Quaternion();
                     const aimList = (bones, children, lx, ly, lz) => {
                         const n = Math.min(bones.length, children.length);
                         for (let i = 0; i < n; i++) {
                             const bone = bones[i], child = children[i];
-                            _vC.set(lx, ly, lz).applyMatrix4(ch.customRoot.matrixWorld);
+                            _vC.set(lx, ly, lz).applyMatrix4(ch.grp.matrixWorld);
                             bone.updateWorldMatrix(true, false); child.updateWorldMatrix(true, false);
                             _vA.setFromMatrixPosition(bone.matrixWorld); _vB.setFromMatrixPosition(child.matrixWorld);
                             const cur = _vB.sub(_vA), want = _vC.sub(_vA);
@@ -4913,16 +4881,16 @@ function startFps(net) {
                             bone.updateWorldMatrix(true, true);
                         }
                     };
-                    aimList(vb.rArms,  vb.rFores, 0.28, 1.08 + bob, 0.08);
-                    aimList(vb.rFores, vb.rHands, isKn ? 0.22 : 0.14, 1.23 + bob, isKn ? 0.32 : 0.28);
+                    aimList(vb.rArms,  vb.rFores, 0.28, 1.08 + bob, -0.08);
+                    aimList(vb.rFores, vb.rHands, isKn ? 0.22 : 0.14, 1.23 + bob, isKn ? -0.32 : -0.28);
                     if (isKn) {
                         // Bıçakta sol kol gövde yanında kalsın; T-pose halinde dışarı uzamasın.
-                        aimList(vb.lArms,  vb.lFores, -0.26, 1.08 + bob, -0.02);
-                        aimList(vb.lFores, vb.lHands, -0.24, 0.98 + bob, 0.02);
+                        aimList(vb.lArms,  vb.lFores, -0.26, 1.08 + bob, 0.02);
+                        aimList(vb.lFores, vb.lHands, -0.24, 0.98 + bob, -0.02);
                     } else {
                         // Destek eli tüfekte ön kundağa, tabancada kabza yakınına oturur.
-                        aimList(vb.lArms,  vb.lFores, -0.22, 1.06 + bob, 0.14);
-                        aimList(vb.lFores, vb.lHands, isPis ? 0.12 : -0.10, 1.20 + bob, isPis ? 0.30 : 0.48);
+                        aimList(vb.lArms,  vb.lFores, -0.22, 1.06 + bob, -0.14);
+                        aimList(vb.lFores, vb.lHands, isPis ? 0.12 : -0.10, 1.20 + bob, isPis ? -0.30 : -0.48);
                     }
                 } else if (ch.mixer) {
                     const animName = o.spd > 3.2 ? "Run" : (o.spd > 0.45 ? "Walk" : "Idle");
@@ -4973,7 +4941,7 @@ function startFps(net) {
                 } else {
                     const moving = o.spd > 0.45;
                     if (moving) ch.walkT += dt * (4.0 + o.spd * 1.4);
-                    const sw = Math.sin(ch.walkT) * (moving ? clamp(o.spd / 4.5, 0.15, 1) * 0.24 : 0);
+                    const sw = Math.sin(ch.walkT) * (moving ? clamp(o.spd / 4.5, 0.15, 1) * 0.75 : 0);
                     ch.legL.rotation.x = sw; ch.legR.rotation.x = -sw;
                     ch.armR.rotation.x = -1.18 - sw * 0.12;
                     ch.armL.rotation.x = -1.08 - sw * 0.12;
@@ -4996,33 +4964,6 @@ function startFps(net) {
         const bobX = Math.cos(self.bobT * 0.5) * 0.015 * self.bobAmp;
         let cx = self.x, cy = self.py + self.eyeCur + bobY, cz = self.z;
         let ya = self.yaw + self.recY, pi = self.pitch + self.recP;
-        // Gentle mobile aim assist: only while aiming/firing, only close to the
-        // reticle, and only when the target is not behind map geometry.
-        if (IS_MOBILE && self.alive && !inMenu && !consoleOpen && (self.ads || fireHeld)) {
-            let assist = null, assistScore = Infinity;
-            const eyeY = self.py + self.eyeCur;
-            for (const id in others) {
-                const o = others[id];
-                if (!o || !o.got || !o.alive || o.team === myTeam) continue;
-                const tx = o.x - self.x, tz = o.z - self.z;
-                const dist = Math.hypot(tx, tz);
-                if (dist < 0.6 || dist > 24) continue;
-                const ty = o.py + (o.crouch > 0.5 ? 0.92 : 1.18);
-                const wantYaw = Math.atan2(-tx, -tz);
-                const wantPitch = Math.atan2(ty - eyeY, dist);
-                const dyaw = angDiff(wantYaw, self.yaw), dpitch = wantPitch - self.pitch;
-                const score = dyaw * dyaw + dpitch * dpitch;
-                if (score > 0.010 * 0.010 || score >= assistScore) continue;
-                const wall = rayWall(self.x, eyeY, self.z, tx / dist, (ty - eyeY) / dist, tz / dist, dist);
-                if (wall < dist - 0.35) continue;
-                assist = { dyaw, dpitch }; assistScore = score;
-            }
-            if (assist) {
-                const ease = Math.min(0.11, dt * 4.2);
-                self.yaw += clamp(assist.dyaw * ease, -dt * 0.7, dt * 0.7);
-                self.pitch = clamp(self.pitch + clamp(assist.dpitch * ease, -dt * 0.7, dt * 0.7), -1.45, 1.45);
-            }
-        }
         let activeSpecId = null;
         if (!self.alive) {
             const sid = specTarget();
@@ -5319,13 +5260,6 @@ function startFps(net) {
     function setHtml(id, html) { if (cache[id] !== html) { cache[id] = html; $(id).innerHTML = html; } }
     function setText(id, t) { if (cache[id] !== t) { cache[id] = t; $(id).textContent = t; } }
     function updateHud(now) {
-        // Every client must keep the map picker visible for the whole vote phase.
-        // The banner is only a hint; it is not a replacement for the vote cards.
-        if (S.phase === "vote") {
-            if (!fpsVoteModal || !fpsVoteModal.isConnected || fpsVoteModal.style.display === "none") showVoteModal();
-        } else if (fpsVoteModal && fpsVoteModal.style.display !== "none") {
-            hideVoteModal();
-        }
         renderXh();
         applyXhVisibility();
         const aliveC = [0, 0];
@@ -5479,7 +5413,8 @@ function startFps(net) {
                     break;
                 case "V":
                     voteCounts = d.c || voteCounts; voteN = d.n || 0;
-                    if (fpsVoteModal && fpsVoteModal.style.display !== "none") renderVoteModal();
+                    if (!fpsVoteModal || fpsVoteModal.style.display === "none") showVoteModal();
+                    else renderVoteModal();
                     break;
                 case "admMapSelect":
                     if (net.isHost()) {
