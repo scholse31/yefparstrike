@@ -4705,9 +4705,9 @@ function startFps(net) {
                     const kneeR = Math.max(0, -Math.sin(ch.walkT)) * amp * 0.48;
                     const kneeL = Math.max(0, Math.sin(ch.walkT)) * amp * 0.48;
                     // Başlangıç (restQ) rotasyonunun ÜZERİNE küçük göreceli adım açısı uygula -> bacaklar asla ters dönmez!
-                    const _qStep = new THREE.Quaternion(), _axZ = new THREE.Vector3(0, 0, 1);
+                    const _qStep = new THREE.Quaternion(), _axX = new THREE.Vector3(1, 0, 0);
                     const applyRel = (arr, ang) => {
-                        _qStep.setFromAxisAngle(_axZ, ang);
+                        _qStep.setFromAxisAngle(_axX, ang);
                         for (let i = 0; i < arr.length; i++) {
                             const b = arr[i];
                             if (b.userData._restQ) b.quaternion.copy(b.userData._restQ).multiply(_qStep);
@@ -4744,9 +4744,14 @@ function startFps(net) {
                     };
                     aimList(vb.rArms,  vb.rFores, 0.28, 1.08 + bob, -0.08);
                     aimList(vb.rFores, vb.rHands, isKn ? 0.22 : 0.14, 1.23 + bob, isKn ? -0.32 : -0.28);
-                    if (!isKn) {
+                    if (isKn) {
+                        // Bıçakta sol kol gövde yanında kalsın; T-pose halinde dışarı uzamasın.
+                        aimList(vb.lArms,  vb.lFores, -0.26, 1.08 + bob, 0.02);
+                        aimList(vb.lFores, vb.lHands, -0.24, 0.98 + bob, -0.02);
+                    } else {
+                        // Destek eli tüfekte ön kundağa, tabancada kabza yakınına oturur.
                         aimList(vb.lArms,  vb.lFores, -0.22, 1.06 + bob, -0.14);
-                        aimList(vb.lFores, vb.lHands, isPis ? 0.12 : 0.13, 1.23 + bob, isPis ? -0.30 : -0.44);
+                        aimList(vb.lFores, vb.lHands, isPis ? 0.12 : -0.10, 1.20 + bob, isPis ? -0.30 : -0.48);
                     }
                 } else if (ch.mixer) {
                     const animName = o.spd > 3.2 ? "Run" : (o.spd > 0.45 ? "Walk" : "Idle");
@@ -4783,10 +4788,15 @@ function startFps(net) {
                         // Sağ kol: dirsek hafif aşağı-sağa, sağ el tam silah kabzasına
                         aimB(ab.rArm,  ab.rFore, 0.28, 1.08 + bob, -0.08);
                         aimB(ab.rFore, ab.rHand, isKn ? 0.22 : 0.14, 1.21 + bob, isKn ? -0.32 : -0.28);
-                        // Sol kol: tüfek/tabancada kundağı/eli kavrar, bıçakta doğal animasyonda kalır
-                        if (!isKn && ab.lArm && ab.lFore && ab.lHand) {
-                            aimB(ab.lArm,  ab.lFore, -0.22, 1.06 + bob, -0.14);
-                            aimB(ab.lFore, ab.lHand, isPis ? 0.12 : 0.13, 1.21 + bob, isPis ? -0.30 : -0.44);
+                        // Sol kol: bıçakta gövde yanında, diğer silahlarda destek elinde.
+                        if (ab.lArm && ab.lFore && ab.lHand) {
+                            if (isKn) {
+                                aimB(ab.lArm,  ab.lFore, -0.26, 1.08 + bob, 0.02);
+                                aimB(ab.lFore, ab.lHand, -0.24, 0.98 + bob, -0.02);
+                            } else {
+                                aimB(ab.lArm,  ab.lFore, -0.22, 1.06 + bob, -0.14);
+                                aimB(ab.lFore, ab.lHand, isPis ? 0.12 : -0.10, 1.20 + bob, isPis ? -0.30 : -0.48);
+                            }
                         }
                     }
                 } else {
