@@ -1918,7 +1918,7 @@ const FPS_MAPS = [
         build(b) { b.fbxMap("map_demo", 84); },
     },
     {
-        name: "TPS Arena (FBX)", icon: "🏟️", day: true, size: 96, fbxMapUrl: "tps_map_fpx.fbx",
+        name: "TPS Arena (FBX)", icon: "🏟️", day: true, size: 96, fbxMapUrl: "map/tps_map_fpx.fbx",
         desc: "Büyük 3D FBX Harita (tps_map_fpx.fbx): HTTP/yerel dosyadan yüklenir, hazır olmazsa Demo Arena açılır.",
         sky: 0x89bce2, fogD: 0.004, hemiS: 0xedf6ff, hemiG: 0x4b5563, hemiI: 0.88,
         sunC: 0xfff4d8, sunI: 1.38, sunP: [52, 82, 40],
@@ -1927,7 +1927,7 @@ const FPS_MAPS = [
             [[-24, -14], [-20, -16], [-26, -10], [-18, -12], [-22, -14]],
             [[24, 14], [20, 16], [26, 10], [18, 12], [22, 14]],
         ],
-        build(b) { b.fbxMapUrl("tps_map_fpx.fbx", 92); },
+        build(b) { b.fbxMapUrl("map/tps_map_fpx.fbx", 92); },
     },
 ];
 
@@ -2254,19 +2254,21 @@ function startFps(net) {
             fbxMapUrl: (url, span) => {
                 if (!window.THREE || !THREE.FBXLoader) return;
                 const loader = new THREE.FBXLoader();
-                loader.load(url, (obj) => {
-                    if (destroyed || !mapGroup) return;
+                const targetGroup = mapGroup, targetMapId = builtMapId;
+                const applyLoadedMap = (obj, loadedSpan) => {
+                    if (destroyed || !mapGroup || mapGroup !== targetGroup || builtMapId !== targetMapId) return;
                     solids.length = 0;
-                    buildFbxMapIntoScene(obj, mapGroup, solids, span || 92);
+                    buildFbxMapIntoScene(obj, targetGroup, solids, loadedSpan || span || 92);
                     if (self && self.alive) respawn(false);
-                    toast("🏟️ TPS Arena (FBX) yüklendi!");
-                }, undefined, () => {
-                    // file:// CORS veya dosya bulunamazsa anında gömülü map_demo.fbx yükle
-                    if (EMBEDDED_FBX_MODELS.map_demo) {
-                        const obj = loader.parse(_b64ToArrayBuffer(EMBEDDED_FBX_MODELS.map_demo), "");
-                        buildFbxMapIntoScene(obj, mapGroup, solids, span || 84);
-                        toast("ℹ️ Yerel file:// izni nedeniyle Demo Arena (FBX) açıldı");
-                    }
+                    toast(loadedSpan ? "ℹ️ TPS dosyası açılamadı; Demo Arena açıldı." : "🏟️ TPS Arena yüklendi!");
+                };
+                loader.load(url, (obj) => applyLoadedMap(obj), undefined, () => {
+                    // Keep all clients on a usable map if TPS download fails.
+                    loader.load("map/map_demo.fbx", (obj) => applyLoadedMap(obj, 84), undefined, () => {
+                        if (mapGroup === targetGroup && builtMapId === targetMapId) {
+                            toast("Harita dosyası yüklenemedi. Sayfayı yenileyip tekrar dene.");
+                        }
+                    });
                 });
             },
         };
