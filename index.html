@@ -13,7 +13,7 @@
 * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
 html, body { background-color: #050505; color: #ffffff; }
 body {
-    display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px;
+    display: flex; justify-content: center; align-items: safe center; min-height: 100vh; padding: 20px;
     background:
         radial-gradient(circle at 18% 20%, rgba(255, 255, 255, 0.13), transparent 40%),
         radial-gradient(circle at 82% 22%, rgba(255, 255, 255, 0.08), transparent 42%),
@@ -214,7 +214,24 @@ input:focus { outline: none; border-color: rgba(255, 255, 255, 0.78); box-shadow
     .routeGrid { grid-template-columns: 1fr; }
     .routeVoteBox, .wBox { max-height: 92vh; overflow-y: auto; }
     #chatMessages { max-height: 60px; }
-    body.ingame #chatContainer {
+    body.ingame #chatContainer { bottom: 72px; }
+}
+.teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.team-col {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 14px; padding: 12px; text-align: left;
+}
+.team-col h4 { font-size: 13px; font-weight: 800; color: #ffffff; margin-bottom: 8px; }
+.team-col .pl { font-size: 13px; color: #e4e4e7; padding: 5px 8px; background: rgba(0,0,0,0.35); border-radius: 8px; margin-bottom: 5px; }
+.btn-small {
+    margin-top: 10px; padding: 8px 16px; border-radius: 10px;
+    background: rgba(255, 255, 255, 0.12); color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.25); font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.15s;
+}
+.btn-small:hover { background: rgba(255, 255, 255, 0.22); }
+#chatContainer {
     position: fixed;
     bottom: 10px;
     left: 10px;
