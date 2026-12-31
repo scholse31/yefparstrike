@@ -11,45 +11,102 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
 <style>
 * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
-html, body { background-color: #0f172a; color: #f8fafc; }
-body { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
-body.ingame { overflow: hidden; }
-.card { background: #1e293b; padding: 30px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); width: 100%; max-width: 400px; text-align: center; }
-.card.wide { max-width: 580px; }
-.logo-container { margin-bottom: 20px; }
-.logo-container svg { width: 90px; height: 90px; fill: #38bdf8; filter: drop-shadow(0px 0px 8px rgba(56, 189, 248, 0.5)); }
-h1 { font-size: 28px; margin-bottom: 25px; color: #38bdf8; font-weight: 800; letter-spacing: 1px; }
+html, body { background-color: #060b16; color: #f8fafc; }
+body {
+    display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px;
+    background:
+        radial-gradient(circle at 18% 20%, rgba(56, 189, 248, 0.28), transparent 42%),
+        radial-gradient(circle at 82% 18%, rgba(168, 85, 247, 0.22), transparent 44%),
+        radial-gradient(circle at 74% 84%, rgba(34, 197, 94, 0.20), transparent 46%),
+        radial-gradient(circle at 22% 85%, rgba(250, 204, 21, 0.12), transparent 40%),
+        linear-gradient(145deg, #050914 0%, #0b1326 50%, #07101f 100%);
+    background-attachment: fixed;
+    position: relative;
+}
+body.ingame { overflow: hidden; background: #000; }
+.card {
+    position: relative;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
+    backdrop-filter: blur(28px) saturate(185%);
+    -webkit-backdrop-filter: blur(28px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.36),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    padding: 32px;
+    border-radius: 26px;
+    width: 100%; max-width: 410px; text-align: center;
+}
+.card.wide { max-width: 600px; }
+.logo-container { margin-bottom: 18px; }
+.logo-container svg { width: 84px; height: 84px; fill: #7dd3fc; filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.55)); }
+h1 { font-size: 29px; margin-bottom: 22px; color: #f8fafc; font-weight: 800; letter-spacing: 0.8px; text-shadow: 0 2px 14px rgba(56, 189, 248, 0.35); }
 .input-group { margin-bottom: 15px; text-align: left; }
-.input-group label { font-size: 14px; color: #94a3b8; font-weight: 600; margin-bottom: 5px; display: block; }
-input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: white; font-size: 16px; text-align: center; transition: 0.3s; }
-input:focus { outline: none; border-color: #38bdf8; }
-.code-input { text-transform: uppercase; letter-spacing: 4px; font-weight: bold; font-size: 18px; color: #facc15; }
-.btn { width: 100%; padding: 14px; margin: 10px 0; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 16px; color: white; }
-.btn-create { background-color: #22c55e; }
-.btn-create:hover { background-color: #16a34a; }
-.btn-join { background-color: #3b82f6; }
-.btn-join:hover { background-color: #2563eb; }
-.btn-ghost { background: transparent; border: 1px solid #475569; color: #94a3b8; padding: 10px; font-size: 14px; margin-top: 4px; }
-.btn-ghost:hover { border-color: #ef4444; color: #ef4444; }
-.btn:disabled { background-color: #475569 !important; cursor: not-allowed; opacity: 0.7; }
-.code-display { font-size: 38px; font-weight: bold; letter-spacing: 6px; color: #facc15; margin: 10px 0 20px 0; background: #0f172a; padding: 10px; border-radius: 8px; border: 1px dashed #475569; cursor: pointer; }
+.input-group label { font-size: 13px; color: rgba(226, 232, 240, 0.85); font-weight: 600; margin-bottom: 6px; display: block; letter-spacing: 0.3px; }
+input {
+    width: 100%; padding: 13px 14px; border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(10, 17, 32, 0.45);
+    backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.35), inset 0 -1px 0 rgba(255,255,255,0.08);
+    color: #fff; font-size: 16px; text-align: center; transition: 0.25s;
+}
+input:focus { outline: none; border-color: rgba(125, 211, 252, 0.75); box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18), inset 0 1px 3px rgba(0,0,0,0.3); }
+.code-input { text-transform: uppercase; letter-spacing: 5px; font-weight: 800; font-size: 18px; color: #fde047; }
+.btn {
+    width: 100%; padding: 14px; margin: 10px 0; border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    font-weight: 700; cursor: pointer; transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    font-size: 15px; color: #fff;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.38);
+}
+.btn:active:not(:disabled) { transform: scale(0.985); }
+.btn-create { background: linear-gradient(135deg, rgba(34, 197, 94, 0.86), rgba(16, 185, 129, 0.72)); }
+.btn-create:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 12px 28px rgba(34, 197, 94, 0.32), inset 0 1px 0 rgba(255,255,255,0.45); }
+.btn-join { background: linear-gradient(135deg, rgba(59, 130, 246, 0.86), rgba(14, 165, 233, 0.72)); }
+.btn-join:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 12px 28px rgba(56, 189, 248, 0.32), inset 0 1px 0 rgba(255,255,255,0.45); }
+.btn-ghost { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16); color: #cbd5e1; padding: 11px; font-size: 14px; margin-top: 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.18); }
+.btn-ghost:hover { border-color: rgba(248, 113, 113, 0.6); color: #fca5a5; background: rgba(239, 68, 68, 0.12); }
+.btn:disabled { background: rgba(148, 163, 184, 0.18) !important; border-color: rgba(255,255,255,0.10); cursor: not-allowed; opacity: 0.65; box-shadow: none; }
+.code-display {
+    font-size: 38px; font-weight: 800; letter-spacing: 7px; color: #fde047; margin: 10px 0 20px 0;
+    background: rgba(10, 17, 32, 0.48); backdrop-filter: blur(12px);
+    padding: 12px; border-radius: 16px;
+    border: 1px solid rgba(250, 204, 21, 0.32);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 8px 24px rgba(0,0,0,0.25);
+    cursor: pointer; transition: 0.2s;
+}
+.code-display:hover { border-color: rgba(250, 204, 21, 0.65); }
 .row-between { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 5px; }
-.section-title { font-size: 14px; font-weight: bold; color: #38bdf8; text-align: left; margin: 20px 0 8px; }
+.section-title { font-size: 14px; font-weight: 700; color: #7dd3fc; text-align: left; margin: 20px 0 8px; }
 .player-list { list-style: none; padding: 0; margin-top: 8px; text-align: left; }
-.player-list li { background: #0f172a; padding: 11px 15px; margin-bottom: 8px; border-radius: 6px; border-left: 4px solid #38bdf8; font-weight: 600; display: flex; align-items: center; gap: 10px; }
-.player-list li.me { border-left-color: #facc15; }
+.player-list li {
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 4px solid #38bdf8;
+    padding: 11px 15px; margin-bottom: 8px; border-radius: 12px; font-weight: 600; display: flex; align-items: center; gap: 10px;
+}
+.player-list li.me { border-left-color: #facc15; background: rgba(250, 204, 21, 0.08); }
 .player-list li .spacer { flex: 1; }
-.badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #334155; color: #cbd5e1; }
-.badge.t0 { background: rgba(59,130,246,0.25); color: #93c5fd; }
-.badge.t1 { background: rgba(239,68,68,0.25); color: #fca5a5; }
+.badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.16); color: #e2e8f0; }
+.badge.t0 { background: rgba(59,130,246,0.25); border-color: rgba(96,165,250,0.4); color: #bfdbfe; }
+.badge.t1 { background: rgba(239,68,68,0.25); border-color: rgba(248,113,113,0.4); color: #fecaca; }
 .hidden { display: none !important; }
-#errorBox { color: #ef4444; margin-top:15px; font-weight:bold; display:none; background: rgba(239, 68, 68, 0.1); padding: 10px; border-radius: 8px; }
+#errorBox { color: #fca5a5; margin-top:15px; font-weight:600; display:none; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(248,113,113,0.35); padding: 11px; border-radius: 12px; backdrop-filter: blur(10px); }
 
 /* oyun seçimi */
 .game-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-.game-card { background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 16px 12px; cursor: pointer; text-align: center; transition: 0.2s; }
-.game-card:hover { border-color: #38bdf8; }
-.game-card.selected { border-color: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,0.18); }
+.game-card {
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 18px; padding: 18px 14px; cursor: pointer; text-align: center; transition: 0.2s;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22);
+}
+.game-card:hover { border-color: rgba(56, 189, 248, 0.65); background: rgba(56, 189, 248, 0.10); }
+.game-card.selected { border-color: rgba(74, 222, 128, 0.8); background: rgba(34, 197, 94, 0.12); box-shadow: 0 0 0 3px rgba(34,197,94,0.20), inset 0 1px 0 rgba(255,255,255,0.28); }
 .game-card.locked { cursor: default; }
 .game-card.locked:not(.selected):hover { border-color: #334155; }
 .game-card .ico { font-size: 34px; margin-bottom: 6px; }
@@ -233,6 +290,7 @@ input:focus { outline: none; border-color: #38bdf8; }
 #fBanner b { display: block; font-size: 40px; font-weight: 900; letter-spacing: 2px; }
 #fBanner span { font-size: 18px; color: #cbd5e1; font-weight: 700; }
 #fDamage { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(127,29,29,0) 40%, rgba(220,38,38,0.65) 100%); transition: opacity 0.35s; }
+#fSupp { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 48%, rgba(2,6,23,0.72) 100%); transition: opacity 0.18s; z-index: 13; }
 #fSpec { position: absolute; bottom: 70px; left: 0; right: 0; text-align: center; pointer-events: none; color: #fca5a5; font-weight: 700; text-shadow: 0 1px 4px #000; }
 
 /* OYLAMA EKRANI */
@@ -305,8 +363,6 @@ input:focus { outline: none; border-color: #38bdf8; }
 .fSlot.owned { color: #e2e8f0; border-color: #64748b; }
 .fSlot.sel { color: #facc15; border-color: #facc15; background: rgba(250,204,21,0.12); box-shadow: 0 0 10px rgba(250,204,21,0.25); }
 #admPanel { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(2,6,23,0.82); z-index: 100001; }
-#admPanel .pbox { width: min(760px, 94vw) !important; max-height: 90vh; overflow-y: auto; border: 1px solid #334155; box-shadow: 0 24px 70px rgba(0,0,0,.55); }
-#admPanel .chOpts { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; }
 #admPanel input { width: 100%; box-sizing: border-box; padding: 10px 12px; margin: 5px 0; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-size: 14px; }
 #fEspCvs { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 14; display: none; }
 #fPing { position: absolute; top: 14px; left: 64px; z-index: 44; font-size: 12px; font-weight: 800; padding: 6px 10px; border-radius: 8px; background: rgba(15,23,42,0.82); border: 1px solid #334155; color: #4ade80; pointer-events: none; font-family: monospace; }
@@ -368,7 +424,7 @@ input:focus { outline: none; border-color: #38bdf8; }
             <path d="M21.928 11.607c-.202-.488-.635-.605-.928-.607h-2.22l-1.611-3.22c-.365-.731-1.124-1.222-1.956-1.222H8.787c-.832 0-1.59.49-1.956 1.222L5.22 11H3c-.293.002-.726.119-.928.607-.225.544-.213 1.258.033 1.996l1.353 4.06c.328.983 1.254 1.637 2.292 1.637h12.5c1.038 0 1.964-.654 2.292-1.637l1.353-4.06c.246-.738.258-1.452.033-1.996zm-15.428-2.5c.092-.183.281-.307.487-.307h9.926c.206 0 .395.124.487.307l1.25 2.5H5.25l1.25-2.5zM7.5 14.5c.552 0 1 .448 1 1s-.448 1-1 1-1-.448-1-1 .448-1 1-1zm3 0c.552 0 1 .448 1 1s-.448 1-1 1-1-.448-1-1 .448-1 1-1zm3 0c.552 0 1 .448 1 1s-.448 1-1 1-1-.448-1-1 .448-1 1-1zm3 0c.552 0 1 .448 1 1s-.448 1-1 1-1-.448-1-1 .448-1 1-1z"/>
         </svg>
     </div>
-    <h1>Web Oyuncum</h1>
+    <h1>YefparStrike</h1>
     <div class="input-group">
         <label>Oyun İçi Adın</label>
         <input type="text" id="playerName" placeholder="Adını buraya yaz..." maxlength="14">
@@ -440,6 +496,7 @@ input:focus { outline: none; border-color: #38bdf8; }
     <div class="hidden" id="fpsGame">
         <canvas id="fpsCanvas" class="full"></canvas>
         <div id="fDamage"></div>
+        <div id="fSupp"></div>
         <div id="xh"></div>
         <div id="fHit">✕</div>
         <canvas id="fpsRadar" width="160" height="110"></canvas>
@@ -518,7 +575,6 @@ const IS_TOUCH = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
 
 let ws = null;
 let wsReady = false;
-let wsPingTimer = 0;
 let myId = null;
 let roomState = null;
 let currentGame = null;
@@ -539,9 +595,6 @@ function connect() {
     ws = new WebSocket(WS_URL);
     ws.onopen = () => {
         wsReady = true;
-        clearInterval(wsPingTimer);
-        wsSend({ action: "ping", clientTime: Date.now() });
-        wsPingTimer = setInterval(() => { if (wsReady) wsSend({ action: "ping", clientTime: Date.now() }); }, 3000);
         $("connBanner").classList.add("hidden");
         if (!tryRejoin()) $("connBanner").classList.add("hidden");
     };
@@ -552,7 +605,6 @@ function connect() {
     });
     ws.onclose = () => {
         wsReady = false;
-        clearInterval(wsPingTimer);
         if (currentGame) { currentGame.destroy(); currentGame = null; }
         roomState = null; myId = null;
         showScreen("menu");
@@ -609,17 +661,6 @@ function onWsMessage(event) {
         case "relay": if (currentGame) currentGame.onRelay(msg.from, msg.data); break;
         case "chat": appendChat(msg.from, msg.text, msg.team); break;
         case "signal": handleSignal(msg); break;
-        case "pong": {
-            const rtt = Math.max(0, Date.now() - Number(msg.clientTime || Date.now()));
-            window.__serverPingMs = rtt;
-            const pingEl = $("fPing");
-            if (pingEl) { pingEl.textContent = "📶 " + rtt + " ms"; pingEl.style.color = rtt < 85 ? "#4ade80" : rtt < 160 ? "#facc15" : "#f87171"; }
-            break;
-        }
-        case "admin_auth_result": case "admin_audit": case "admin_result":
-            if (currentGame && currentGame.onAdminMessage) currentGame.onAdminMessage(msg);
-            else if (msg.type === "admin_auth_result" && !msg.ok) showError(msg.message || "Admin girişi reddedildi.");
-            break;
         case "countdown":
             // sunucu taraflı geri sayım: herkeste birebir aynı değer
             if (currentGame && currentGame.onCountdown) currentGame.onCountdown(msg);
@@ -1122,15 +1163,23 @@ function buildCsTacticalArms(spec, team) {
 
         const side = isRight ? 1 : -1;
         if (window._gloveSinglePair) {
-            // Tek eldiven (z>0 / z<0 ayrılmış gerçek 3D sağ ve sol taktik eldiven, bilek=+Z, parmaklar=-Z!)
             const gSrc = isRight ? window._gloveSinglePair.right : window._gloveSinglePair.left;
             const gClone = gSrc.clone(true);
-            const gSc = isKarambit ? 0.195 : 0.168;
+            const kId = spec && spec.knifeId;
+            const gSc = kId === "karambit" ? 0.195 : (isFist ? 0.182 : 0.168);
             gClone.scale.setScalar(gSc);
-            // +Y bilek -> +Z (kola tam düz bağlanır), -Y parmaklar -> -Z; yerel Y ekseninde çevirme bileği asla yana kırmaz!
-            const gRoll = isKarambit ? 0.20 : (isRight ? -1.20 : 2.35);
+            // +Y bilek -> +Z (kola tam düz bağlanır), -Y parmaklar -> -Z; her bıçak ve silah için özel tutuş açısı!
+            let gRoll = isRight ? -1.18 : 2.32;
+            if (kId === "karambit") gRoll = 0.20;
+            else if (kId === "butterfly") gRoll = -0.78;
+            else if (kId === "bayonet") gRoll = -0.92;
+            else if (spec && spec.isPistol && !isRight) gRoll = 1.95;
             gClone.rotation.set(Math.PI / 2, gRoll, 0);
-            gClone.position.set(isRight ? 0.002 : 0.000, isKarambit ? 0.004 : -0.002, -0.022);
+            gClone.position.set(
+                isRight ? 0.002 : 0.000,
+                kId === "karambit" ? 0.004 : (isFist ? -0.002 : -0.003),
+                isFist ? -0.026 : -0.022
+            );
             gClone.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
             handGrp.add(gClone);
         } else if (isKarambit && isRight) {
@@ -1230,8 +1279,9 @@ function buildCsTacticalArms(spec, team) {
         grp.add(armTube);
 
         const _zUnit = new THREE.Vector3(0, 0, 1);
+        const _wristLocal = new THREE.Vector3(0, -0.006, 0.046);
         function syncArm() {
-            const wristPos = handGrp.position.clone().add(new THREE.Vector3(0, -0.008, 0.042));
+            const wristPos = _wristLocal.clone().applyQuaternion(handGrp.quaternion).add(handGrp.position);
             const dir = shoulderPos.clone().sub(wristPos);
             const dist = Math.max(0.08, dir.length());
             armTube.position.copy(wristPos);
@@ -1245,7 +1295,7 @@ function buildCsTacticalArms(spec, team) {
 
     const rHand = makeHandAndArm(true, new THREE.Vector3(0.22, -0.28, 0.48), spec.rPos, spec.rRot, !!spec.isKnife, !!spec.isKarambit);
     const lHand = spec.lPos
-        ? makeHandAndArm(false, new THREE.Vector3(-0.46, -0.28, 0.42), spec.lPos, spec.lRot, false)
+        ? makeHandAndArm(false, new THREE.Vector3(-0.46, -0.28, 0.42), spec.lPos, spec.lRot, false, false)
         : null;
 
     grp.traverse((o) => { o.castShadow = false; o.frustumCulled = false; });
@@ -2001,45 +2051,13 @@ function startFps(net) {
         scene.remove(mapGroup);
         mapGroup.traverse((o) => {
             if (o.geometry) o.geometry.dispose();
-            if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map && !Object.values(texCache).includes(m.map) && !Object.values(surfaceDetailMaps).includes(m.map)) m.map.dispose(); m.dispose(); }); }
+            if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map && !Object.values(texCache).includes(m.map)) m.map.dispose(); m.dispose(); }); }
         });
         mapGroup = null; solids.length = 0; ramps.length = 0; mapMeshes.length = 0;
     }
 
     // Prosedürel Gerçekçi Doku Üreteçleri
     const texCache = {};
-    // Hafif prosedürel PBR yüzey haritaları: displacement, normal ve ambient occlusion.
-    function makeSurfaceDetailMaps() {
-        const size = 128;
-        const height = new Uint8ClampedArray(size * size * 4);
-        const normal = new Uint8ClampedArray(size * size * 4);
-        const ao = new Uint8ClampedArray(size * size * 4);
-        const values = new Float32Array(size * size);
-        for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-            const i = y * size + x;
-            const grain = (Math.sin(x * 0.31 + Math.sin(y * 0.11) * 2) + Math.cos(y * 0.27 + Math.sin(x * 0.08) * 2)) * 8;
-            values[i] = 128 + grain + (Math.random() - 0.5) * 12;
-        }
-        for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-            const i = y * size + x, l = y * size + (x + size - 1) % size, r = y * size + (x + 1) % size;
-            const u = ((y + size - 1) % size) * size + x, d = ((y + 1) % size) * size + x;
-            const dx = (values[l] - values[r]) / 255, dy = (values[u] - values[d]) / 255;
-            const nx = -dx * 2, ny = -dy * 2, nz = 1, inv = 1 / Math.hypot(nx, ny, nz);
-            height.set([values[i], values[i], values[i], 255], i * 4);
-            normal.set([(nx * inv * 0.5 + 0.5) * 255, (ny * inv * 0.5 + 0.5) * 255, (nz * inv * 0.5 + 0.5) * 255, 255], i * 4);
-            const grain = (Math.sin(x * 0.31 + Math.sin(y * 0.11) * 2) + Math.cos(y * 0.27 + Math.sin(x * 0.08) * 2)) * 8;
-            const shade = Math.max(0.72, Math.min(1, 0.91 + grain / 180 + (Math.random() - 0.5) * 0.08)) * 255;
-            ao.set([shade, shade, shade, 255], i * 4);
-        }
-        const texture = (data) => {
-            const cv = document.createElement("canvas"); cv.width = cv.height = size;
-            cv.getContext("2d").putImageData(new ImageData(data, size, size), 0, 0);
-            const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(8, 8);
-            return tex;
-        };
-        return { displacement: texture(height), normal: texture(normal), ao: texture(ao) };
-    }
-    const surfaceDetailMaps = makeSurfaceDetailMaps();
     function getContainerTex(colHex, text) {
         const key = "cnt_" + colHex + "_" + text;
         if (texCache[key]) return texCache[key];
@@ -2100,10 +2118,7 @@ function startFps(net) {
         mapGroup = new THREE.Group();
         scene.add(mapGroup);
 
-        const matFloor = new THREE.MeshStandardMaterial({ color: def.floor, roughness: 0.92, metalness: 0.04,
-            displacementMap: surfaceDetailMaps.displacement, displacementScale: 0.035,
-            normalMap: surfaceDetailMaps.normal, normalScale: new THREE.Vector2(0.34, 0.34),
-            aoMap: surfaceDetailMaps.ao, aoMapIntensity: 0.28 });
+        const matFloor = new THREE.MeshStandardMaterial({ color: def.floor, roughness: 0.92, metalness: 0.04 });
         const matWall = new THREE.MeshStandardMaterial({ color: def.wall, roughness: 0.86, metalness: 0.06 });
         const matCrate = new THREE.MeshStandardMaterial({ map: getCrateTex(def.crate), roughness: 0.85, metalness: 0.05 });
         const matMetal = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.8 });
@@ -2116,20 +2131,21 @@ function startFps(net) {
 
         // Taban Zemini
         if (!def.realObjMap) {
-            const floorGeo = new THREE.PlaneGeometry(mapSz + 4, mapSz + 4, 96, 96);
-            floorGeo.setAttribute("uv2", floorGeo.attributes.uv.clone());
-            const floor = new THREE.Mesh(floorGeo, matFloor);
-            floor.rotation.x = -Math.PI / 2; floor.position.y = -0.015; floor.receiveShadow = true;
+            const floor = new THREE.Mesh(new THREE.BoxGeometry(mapSz + 4, 0.4, mapSz + 4), matFloor);
+            floor.position.y = -0.2; floor.receiveShadow = true;
             mapGroup.add(floor);
         }
 
         const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-        const boxInstances = new Map();
         function addBox(cx, cz, w, d, h, mat, solid, yOff) {
             const y0 = yOff || 0;
-            if (!boxInstances.has(mat)) boxInstances.set(mat, []);
-            boxInstances.get(mat).push({ x: cx, y: y0 + h / 2, z: cz, w, h, d });
+            const m = new THREE.Mesh(boxGeo, mat);
+            m.scale.set(w, h, d);
+            m.position.set(cx, y0 + h / 2, cz);
+            m.castShadow = true; m.receiveShadow = true;
+            mapGroup.add(m);
             if (solid) solids.push({ x0: cx - w / 2, x1: cx + w / 2, y0, y1: y0 + h, z0: cz - d / 2, z1: cz + d / 2 });
+            return m;
         }
 
         const b = {
@@ -2246,20 +2262,6 @@ function startFps(net) {
         };
 
         def.build(b);
-        // Aynı materyaldeki sabit kutuları tek GPU draw call içinde çiz.
-        const instanceTransform = new THREE.Object3D();
-        for (const [material, transforms] of boxInstances) {
-            if (!transforms.length) continue;
-            const batch = new THREE.InstancedMesh(boxGeo, material, transforms.length);
-            batch.castShadow = true; batch.receiveShadow = true;
-            transforms.forEach((t, i) => {
-                instanceTransform.position.set(t.x, t.y, t.z);
-                instanceTransform.scale.set(t.w, t.h, t.d);
-                instanceTransform.updateMatrix(); batch.setMatrixAt(i, instanceTransform.matrix);
-            });
-            batch.instanceMatrix.needsUpdate = true;
-            mapGroup.add(batch);
-        }
 
         // Işıklar
         const hemi = new THREE.HemisphereLight(def.hemiS, def.hemiG, def.hemiI);
@@ -2285,15 +2287,23 @@ function startFps(net) {
         );
         sunDisc.position.set(def.sunP[0] * 2.2, def.sunP[1] * 2.2, def.sunP[2] * 2.2);
         mapGroup.add(sunDisc);
-        // Seçici, düşük maliyetli bloom halesi.
-        const haloCv = document.createElement("canvas"); haloCv.width = haloCv.height = 128;
-        const haloCtx = haloCv.getContext("2d");
-        const haloGrad = haloCtx.createRadialGradient(64, 64, 2, 64, 64, 62);
-        haloGrad.addColorStop(0, "rgba(255,244,210,0.42)"); haloGrad.addColorStop(0.28, "rgba(255,211,145,0.18)"); haloGrad.addColorStop(1, "rgba(255,190,110,0)");
-        haloCtx.fillStyle = haloGrad; haloCtx.fillRect(0, 0, 128, 128);
-        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(haloCv), color: 0xfff0cf,
-            transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-        halo.position.copy(sunDisc.position); halo.scale.set(20, 20, 1); mapGroup.add(halo);
+        // Squad tarzı atmosferik gökyüzü kubbesi (ufuktan zirveye doğal renk geçişi)
+        const skyCv = document.createElement("canvas"); skyCv.width = 16; skyCv.height = 128;
+        const scCtx = skyCv.getContext("2d");
+        const sGrd = scCtx.createLinearGradient(0, 0, 0, 128);
+        sGrd.addColorStop(0.00, "#1c4a82");
+        sGrd.addColorStop(0.38, "#5c9ad6");
+        sGrd.addColorStop(0.54, "#c8d9e8");
+        sGrd.addColorStop(0.65, "#d8cbb8");
+        sGrd.addColorStop(1.00, "#5e5347");
+        scCtx.fillStyle = sGrd; scCtx.fillRect(0, 0, 16, 128);
+        const skyTex = new THREE.CanvasTexture(skyCv);
+        if (THREE.sRGBEncoding !== undefined) skyTex.encoding = THREE.sRGBEncoding;
+        const skyDome = new THREE.Mesh(
+            new THREE.SphereGeometry(220, 20, 14),
+            new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
+        );
+        mapGroup.add(skyDome);
     }
 
     // ---------- HAZIR 3D KARAKTER ASSETİ (Soldier.glb + Animasyonlar) + YÜKSELTİLMİŞ YEDEK ----------
@@ -2687,7 +2697,7 @@ function startFps(net) {
         try {
             const loader = new THREE.GLTFLoader();
             loader.parse(soldierGlbBuf.slice(0), "", (gltf) => {
-                if (destroyed || !o.ch || o.ch.glbRoot || o.ch.customCharAttached) return;
+                if (destroyed || !o.ch || o.ch.glbRoot) return;
                 const model = gltf.scene;
                 model.scale.setScalar(1.0);
                 // Soldier.glb varsayılan olarak -Z yönüne bakar; grp.rotation.y = o.yaw ile tam uyumlu!
@@ -2761,8 +2771,8 @@ function startFps(net) {
     rs0.players.forEach((p) => { if (p.id !== myId) others[p.id] = mkOther(p); });
     function setCorpse(o) {
         o.alive = false;
-        o.ch.grp.rotation.x = -Math.PI / 2;
-        o.ch.grp.position.y = o.py + 0.28;
+        o.fallProg = 0;
+        o.fallStartY = o.py;
     }
     function reviveChar(o) {
         o.alive = true;
@@ -2851,6 +2861,35 @@ function startFps(net) {
         const m = new THREE.Mesh(shellGeo, shellMatBrass);
         m.visible = false; scene.add(m);
         shellPool.push({ m, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, life: 0 });
+    }
+    // Reload sırasında yere düşüp seken fiziksel 3D boş şarjör havuzu
+    const magDropGeo = new THREE.BoxGeometry(0.036, 0.14, 0.068);
+    const magDropMat = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.45, metalness: 0.72 });
+    const magDropPool = [];
+    for (let i = 0; i < 10; i++) {
+        const m = new THREE.Mesh(magDropGeo, magDropMat);
+        m.visible = false; scene.add(m);
+        magDropPool.push({ m, vx: 0, vy: 0, vz: 0, rx: 0, rz: 0, life: 0 });
+    }
+    function spawnMagDrop() {
+        const md = magDropPool.find((x) => x.life <= 0) || magDropPool[0];
+        const origin = new THREE.Vector3(0.16, -0.22, -0.45).applyMatrix4(camera.matrixWorld);
+        md.m.position.copy(origin);
+        md.m.rotation.set(Math.random() * 2, self.yaw, Math.random() * 2);
+        md.m.visible = true;
+        md.vx = self.vx * 0.4 + (Math.random() - 0.5) * 0.7;
+        md.vy = -0.5;
+        md.vz = self.vz * 0.4 + (Math.random() - 0.5) * 0.7;
+        md.rx = (Math.random() - 0.5) * 10;
+        md.rz = (Math.random() - 0.5) * 10;
+        md.life = 2.6;
+    }
+    let suppTimer = 0;
+    function flashSuppression() {
+        const el = $("fSupp"); if (!el) return;
+        el.style.opacity = "0.75";
+        clearTimeout(suppTimer);
+        suppTimer = later(() => { el.style.opacity = "0"; }, 180);
     }
     function spawnShell(isShotgun) {
         const sh = shellPool.find((x) => x.life <= 0) || shellPool[0];
@@ -2947,6 +2986,20 @@ function startFps(net) {
                 s.sp.scale.setScalar(s.s0 + (s.s1 - s.s0) * Math.sqrt(u));
                 s.sp.material.opacity = s.op0 * (1 - u) * (1 - u * 0.4);
                 if (s.life <= 0) s.sp.visible = false;
+            }
+        }
+        for (const md of magDropPool) {
+            if (md.life > 0) {
+                md.life -= dt;
+                md.vy -= 16 * dt;
+                md.m.position.x += md.vx * dt; md.m.position.y += md.vy * dt; md.m.position.z += md.vz * dt;
+                md.m.rotation.x += md.rx * dt; md.m.rotation.z += md.rz * dt;
+                if (md.m.position.y < self.py + 0.04) {
+                    md.m.position.y = self.py + 0.04;
+                    md.vy = Math.abs(md.vy) * 0.25; md.vx *= 0.5; md.vz *= 0.5;
+                    md.rx *= 0.3; md.rz *= 0.3;
+                }
+                if (md.life <= 0) md.m.visible = false;
             }
         }
         for (const sh of shellPool) {
@@ -3047,16 +3100,18 @@ function startFps(net) {
 
         // Her silaha ve bıçağa özel kesin sağ/sol el kavrama koordinatları!
         const WEAPON_ARM_SPECS = {
-            ak47:      { rPos: new THREE.Vector3(0.014, -0.052, -0.095), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.008, -0.044, -0.39),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.18, -0.22) },
-            m4a1s:     { rPos: new THREE.Vector3(0.014, -0.052, -0.090), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.006, -0.042, -0.38),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.17, -0.20) },
-            awp:       { rPos: new THREE.Vector3(0.014, -0.052, -0.075), rRot: [0.14, 0.0, 0.0],   lPos: new THREE.Vector3(0.006, -0.044, -0.42),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.16, -0.22), boltPos: new THREE.Vector3(0.07, 0.05, -0.06) },
-            deagle:    { rPos: new THREE.Vector3(0.012, -0.050, -0.070), rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.010, -0.060, -0.09), lRot: [0.16, 0.18, 0.0],   magPos: new THREE.Vector3(0.0, -0.22, -0.04) },
-            mp9:       { rPos: new THREE.Vector3(0.014, -0.054, -0.065), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.004, -0.056, -0.28),  lRot: [0.10, 0.14, 0.0],   magPos: new THREE.Vector3(-0.01, -0.18, -0.14) },
-            xm1014:    { rPos: new THREE.Vector3(0.014, -0.054, -0.085), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.006, -0.046, -0.38),  lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.14, -0.24) },
+            ak47:      { rPos: new THREE.Vector3(0.012, -0.056, -0.068), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.006, -0.032, -0.345), lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.16, -0.22) },
+            m4a1s:     { rPos: new THREE.Vector3(0.012, -0.056, -0.082), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.006, -0.032, -0.345), lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.15, -0.20) },
+            awp:       { rPos: new THREE.Vector3(0.012, -0.046, -0.088), rRot: [0.14, 0.0, 0.0],   lPos: new THREE.Vector3(0.006, -0.034, -0.385), lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.15, -0.22), boltPos: new THREE.Vector3(0.068, 0.045, -0.065) },
+            deagle:    { rPos: new THREE.Vector3(0.010, -0.046, -0.056), rRot: [0.18, 0.0, 0.0],   lPos: new THREE.Vector3(-0.010, -0.056, -0.072), lRot: [0.16, 0.18, 0.0],  magPos: new THREE.Vector3(0.0, -0.20, -0.04), isPistol: true },
+            mp9:       { rPos: new THREE.Vector3(0.012, -0.058, -0.062), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.004, -0.052, -0.245), lRot: [0.10, 0.14, 0.0],   magPos: new THREE.Vector3(-0.01, -0.16, -0.14) },
+            xm1014:    { rPos: new THREE.Vector3(0.012, -0.038, -0.082), rRot: [0.16, 0.0, 0.0],   lPos: new THREE.Vector3(0.006, -0.034, -0.355), lRot: [0.06, 0.12, 0.0],   magPos: new THREE.Vector3(-0.01, -0.12, -0.24) },
             knife:     { rPos: new THREE.Vector3(0.015, -0.055, -0.06),  rRot: [0.12, 0.10, -0.35], lPos: null, isKnife: true },
         };
         const spec = WEAPON_ARM_SPECS[w.id] || WEAPON_ARM_SPECS.ak47;
-        const armSpec = (w.id === "knife" && selectedKnife === "karambit") ? Object.assign({}, spec, { isKarambit: true }) : spec;
+        const armSpec = w.id === "knife"
+            ? Object.assign({}, spec, { knifeId: selectedKnife, isKarambit: selectedKnife === "karambit" })
+            : spec;
         vmCurSpec = armSpec;
         vmArms = buildCsTacticalArms(armSpec, myTeam);
         vmGun.add(vmArms.grp);
@@ -3084,9 +3139,10 @@ function startFps(net) {
             kPivot.position.set(-0.015, -0.006, -0.014);
             let knOk = false;
             if (selectedKnife === "butterfly") {
-                const bRig = getEmbeddedObjButterfly(0.36);
+                kPivot.position.set(0.002, -0.004, -0.034);
+                const bRig = getEmbeddedObjButterfly(0.32);
                 if (bRig) {
-                    kPivot.rotation.set(0.08, 0.14, 0.18);
+                    kPivot.rotation.set(0.06, 0.10, 0.14);
                     kPivot.add(bRig.group);
                     vmKnifeParts = {
                         type: "obj_butterfly_rig",
@@ -3117,11 +3173,12 @@ function startFps(net) {
                     knOk = true;
                 }
             } else {
-                const knModel = getEmbeddedFbxWeapon("bayonet", 0.38, true);
+                kPivot.position.set(0.002, -0.004, -0.030);
+                const knModel = getEmbeddedFbxWeapon("bayonet", 0.34, true);
                 if (knModel) {
                     _applyKnifeTexture(knModel, "bayonet");
-                    knModel.position.set(0, 0.0, -0.045);
-                    kPivot.rotation.set(0.10, 0.05, 0.14);
+                    knModel.position.set(0, 0.0, -0.048);
+                    kPivot.rotation.set(0.08, 0.04, 0.12);
                     kPivot.add(knModel);
                     vmKnifeParts = { type: "fbx_knife", pivot: kPivot, baseRot: [0.10, 0.05, 0.14], style: "bayonet" };
                     knOk = true;
@@ -3490,8 +3547,9 @@ function startFps(net) {
     window.fpsCastVote = function (mi) {
         myVote = mi;
         renderVoteModal();
-        if (net.isHost()) hostAddVote(net.myId(), mi);
-        else net.send({ k: "vote", m: mi });
+        const host = net.state() && net.state().host;
+        net.send({ k: "vote", m: mi }, host);
+        if (host === myId) hostAddVote(myId, mi);
         tone(600, 0.06, "square", 0.06);
     };
     let hostVotes = new Map();
@@ -3503,7 +3561,6 @@ function startFps(net) {
         voteCounts = FPS_MAPS.map(() => 0);
         hostVotes.forEach((v) => { voteCounts[v] = (voteCounts[v] || 0) + 1; });
         net.send({ k: "V", c: voteCounts, n: voteN });
-        renderVoteModal();
         if (voteN >= net.state().players.length) hostChooseMap();
     }
     function hostChooseMap() {
@@ -4024,6 +4081,7 @@ function startFps(net) {
         self.reloadEnd = performance.now() + durMs;
         // 1) Şarjör çıkarma şaklaması
         noiseBurst(0.045, 0.10, 2600); tone(380, 0.05, "triangle", 0.07, 210);
+        if (w.id !== "xm1014") later(() => { if (self.reloadEnd) spawnMagDrop(); }, durMs * 0.28);
         // 2) Yeni şarjör oturtma (veya XM1014 fişek basma)
         later(() => { if (self.reloadEnd) { noiseBurst(0.055, 0.13, 1900); tone(260, 0.06, "triangle", 0.09, 540); } }, durMs * 0.58);
         // 3) Sürgü / kurma kolu çekme (chk-chk)
@@ -4061,10 +4119,9 @@ function startFps(net) {
 
     // ---------- GELİŞTİRİCİ KONSOLU (é) & GİZLİ ADMİN PANELİ (admin -> admin37) ----------
     let conEl = null, conLogEl = null, conInEl = null, conAwaitPass = false;
-    let admOn = false, admAim = false, admSilent = false, admEsp = false, admGod = false, admNoclip = false, admFly = false, admSpeed = 1;
+    let admOn = false, admAim = false, admSilent = false, admEsp = false;
     let admPanel = null, admEspCvs = null;
-    const ADM_USER = "admin 31";
-    let admToken = null;
+    const ADM_PASS = "admin37";
     let pingMs = 0, lastPingSent = 0;
 
     function conPrint(text, cls) {
@@ -4132,20 +4189,26 @@ function startFps(net) {
             conInEl.type = "text"; conInEl.placeholder = "Komut yaz (help)...";
             $("conPrompt").textContent = ">";
             conPrint("> *******", "sys");
-            net.send({ action: "admin_auth", username: ADM_USER, password: raw });
-            conPrint("[AUTH] Sunucu doğrulaması bekleniyor...", "sys");
-            toggleConsole(false);
+            if (raw === ADM_PASS) {
+                admOn = true;
+                conPrint("[OK] Yetki doğrulandı. Admin menüsü açılıyor...", "ok");
+                toggleConsole(false);
+                admOpenPanel();
+            } else {
+                conPrint("[ERR] Geçersiz şifre.", "err");
+            }
             return;
         }
-        if (lower.startsWith("admin 31 ") || lower.startsWith("admin31 ")) {
-            const pass = lower.startsWith("admin 31 ") ? raw.trim().split(/\s+/).slice(2).join(" ") : raw.trim().split(/\s+/).slice(1).join(" ");
-            net.send({ action: "admin_auth", username: ADM_USER, password: pass });
-            conPrint("[AUTH] Sunucu doğrulaması bekleniyor...", "sys");
+        if (raw === ADM_PASS || lower === ("admin " + ADM_PASS)) {
+            conPrint("> *******", "sys");
+            admOn = true;
+            conPrint("[OK] Yetki doğrulandı. Admin menüsü açılıyor...", "ok");
             toggleConsole(false);
+            admOpenPanel();
             return;
         }
         conPrint("> " + raw);
-        if (lower === "admin" || lower === "admin 31" || lower === "admin31") {
+        if (lower === "admin") {
             if (admOn) {
                 conPrint("[OK] Admin menüsü açılıyor...", "ok");
                 toggleConsole(false);
@@ -4191,9 +4254,9 @@ function startFps(net) {
             <div class="chOpts">
                 <button id="admAimBtn" onclick="admToggle('aim')">Aimbot: KAPALI</button>
                 <button id="admSilentBtn" onclick="admToggle('silent')">Silent Aim: KAPALI</button>
-                <button id="admEspBtn" onclick="admToggle('esp')">Box ESP: KAPALI</button><button id="admNoclipBtn" onclick="admToggle('noclip')">No clip: KAPALI</button><button id="admGodBtn" onclick="admToggle('god')">God mode: KAPALI</button><button id="admFlyBtn" onclick="admToggle('fly')">Fly: KAPALI</button><button id="admSpeedBtn" onclick="admToggle('speed')">Speed: 1x</button>
+                <button id="admEspBtn" onclick="admToggle('esp')">Box ESP: KAPALI</button>
             </div>
-            <p style="font-size:11px;color:#94a3b8;margin:10px 0 0">Magic bullet: mermi hedefe yönelir. Fly: Space yukarı, Ctrl aşağı.</p><div class="sect" style="margin-top:12px">ODA YÖNETİMİ</div><select id="admKickTarget" style="width:100%;padding:9px;border-radius:8px"></select><button class="btn btn-ghost" style="width:100%;margin-top:6px" onclick="admKick()">Oyuncuyu odadan at</button><div id="admAuditList" style="font-size:11px;color:#cbd5e1;max-height:110px;overflow:auto;margin-top:8px"></div><button class="btn btn-join" style="width:100%;margin-top:8px" onclick="admMapSelect()">Harita seçimine dön</button><button class="btn btn-ghost" style="width:100%;margin-top:8px" onclick="admReturnLobby()">Lobiye dön</button>
+            <p style="font-size:11px;color:#94a3b8;margin:10px 0 0">Silent aim: mermi kilitli oyuncuya gider.<br>ESP: rakiplerin kutu ve isimlerini gösterir.</p>
             <button class="btn btn-ghost" style="width:100%;margin-top:12px" onclick="admClose()">Kapat</button>
         </div>`;
         document.body.appendChild(admPanel);
@@ -4201,80 +4264,18 @@ function startFps(net) {
         admEspCvs.id = "fEspCvs";
         $("fpsGame").appendChild(admEspCvs);
     }
-    let admAudit = [];
-    function admRecord(action) {
-        admAudit.push({ name: names[myId] || ADM_USER, action, time: new Date().toLocaleTimeString("tr-TR") });
-        if (admAudit.length > 40) admAudit.shift();
-        const list = $("admAuditList");
-        if (list) {
-            list.replaceChildren();
-            admAudit.slice(-16).reverse().forEach((x) => {
-                const row = document.createElement("div");
-                row.textContent = x.time + " · " + x.name + " · " + x.action;
-                list.appendChild(row);
-            });
-        }
-    }
-    function admLoadAudit(entries) {
-        admAudit = (entries || []).map((x) => ({
-            name: x.actor || x.name || "?",
-            action: x.action || "İşlem",
-            time: x.time ? new Date(x.time).toLocaleTimeString("tr-TR") : "",
-        }));
-        const list = $("admAuditList");
-        if (!list) return;
-        list.replaceChildren();
-        admAudit.slice(-16).reverse().forEach((x) => {
-            const row = document.createElement("div");
-            row.textContent = x.time + " · " + x.name + " · " + x.action;
-            list.appendChild(row);
-        });
-    }
-    function admRefreshTargets() {
-        const select = $("admKickTarget");
-        if (!select) return;
-        const previous = select.value;
-        select.replaceChildren(new Option("Oyuncu seç…", ""));
-        Object.keys(others).forEach((id) => select.add(new Option(names[id] || id, id)));
-        if (Array.from(select.options).some((x) => x.value === previous)) select.value = previous;
-    }
-    window.admKick = function () {
-        const target = $("admKickTarget") && $("admKickTarget").value;
-        if (!admOn || !admToken || !target) return;
-        net.send({ action: "admin_action", token: admToken, op: "kick", target });
-    };
-    window.admMapSelect = function () {
-        if (!admOn || !admToken) return;
-        net.send({ action: "admin_action", token: admToken, op: "map_select" });
-        admClose();
-    };
-    window.admReturnLobby = function () {
-        if (!admOn || !admToken) return;
-        net.send({ action: "admin_action", token: admToken, op: "return_lobby" });
-        admClose();
-    };
     window.admToggle = function (what) {
         if (!admOn) return;
-        if (what === "aim") { admAim = !admAim; if (admAim) admSilent = false; admRecord("Aim assist " + (admAim ? "açık" : "kapalı")); }
-        if (what === "silent") { admSilent = !admSilent; if (admSilent) admAim = false; admRecord("Magic bullet " + (admSilent ? "açık" : "kapalı")); }
-        if (what === "esp") { admEsp = !admEsp; admRecord("ESP " + (admEsp ? "açık" : "kapalı")); }
-        if (what === "god") { admGod = !admGod; admRecord("God mode " + (admGod ? "açık" : "kapalı")); }
-        if (what === "noclip") { admNoclip = !admNoclip; admRecord("No clip " + (admNoclip ? "açık" : "kapalı")); }
-        if (what === "fly") { admFly = !admFly; if (!admFly) self.vy = 0; admRecord("Fly " + (admFly ? "açık" : "kapalı")); }
-        if (what === "speed") { admSpeed = admSpeed >= 4 ? 1 : admSpeed * 2; admRecord("Speed " + admSpeed + "x"); }
+        if (what === "aim") { admAim = !admAim; if (admAim) admSilent = false; }
+        if (what === "silent") { admSilent = !admSilent; if (admSilent) admAim = false; }
+        if (what === "esp") admEsp = !admEsp;
         $("admAimBtn").textContent = "Aimbot: " + (admAim ? "AÇIK" : "KAPALI");
         $("admAimBtn").classList.toggle("on", admAim);
         $("admSilentBtn").textContent = "Silent Aim: " + (admSilent ? "AÇIK" : "KAPALI");
         $("admSilentBtn").classList.toggle("on", admSilent);
         $("admEspBtn").textContent = "Box ESP: " + (admEsp ? "AÇIK" : "KAPALI");
         $("admEspBtn").classList.toggle("on", admEsp);
-        $("admNoclipBtn").textContent = "No clip: " + (admNoclip ? "AÇIK" : "KAPALI"); $("admNoclipBtn").classList.toggle("on", admNoclip);
-        $("admGodBtn").textContent = "God mode: " + (admGod ? "AÇIK" : "KAPALI"); $("admGodBtn").classList.toggle("on", admGod);
-        $("admFlyBtn").textContent = "Fly: " + (admFly ? "AÇIK" : "KAPALI"); $("admFlyBtn").classList.toggle("on", admFly);
-        $("admSpeedBtn").textContent = "Speed: " + admSpeed + "x"; $("admSpeedBtn").classList.toggle("on", admSpeed > 1);
         admEspCvs.style.display = admEsp ? "block" : "none";
-        const featureState = { aim: admAim, silent: admSilent, esp: admEsp, god: admGod, noclip: admNoclip, fly: admFly, speed: admSpeed > 1 };
-        if (admToken) net.send({ action: "admin_action", token: admToken, op: "feature", feature: what, enabled: !!featureState[what] });
     };
     window.admClose = function () {
         if (admPanel) admPanel.style.display = "none";
@@ -4286,12 +4287,6 @@ function startFps(net) {
         admEnsure();
         admPanel.style.display = "flex";
         inMenu = true;
-        admRefreshTargets();
-        const auditList = $("admAuditList");
-        if (auditList) {
-            auditList.replaceChildren();
-            admAudit.slice(-16).reverse().forEach((x) => { const row = document.createElement("div"); row.textContent = x.time + " · " + x.name + " · " + x.action; auditList.appendChild(row); });
-        }
         if (document.exitPointerLock) document.exitPointerLock();
     }
     function admLockedTarget() {
@@ -4679,7 +4674,6 @@ function startFps(net) {
             later(() => takeDamage(amt, head, by, true), waitMs);
             return;
         }
-        if (admGod) return;
         self.hp -= amt; flashDamage();
         tone(head ? 200 : 160, 0.15, "sawtooth", 0.14, 80);
         if (self.hp <= 0) {
@@ -4715,7 +4709,7 @@ function startFps(net) {
         self.silentWalk = can && !self.crouch && !!(keys.ShiftLeft || keys.ShiftRight);
         const w = FPS_WEAPONS[self.cur] || FPS_WEAPONS[0];
         const baseWalk = w.moveSpeed || 4.65;
-        const spd = (self.crouch ? CROUCH_SP : self.silentWalk ? SHIFT_SP : baseWalk) * admSpeed;
+        const spd = self.crouch ? CROUCH_SP : self.silentWalk ? SHIFT_SP : baseWalk;
 
         let wishX = 0, wishZ = 0;
         if (f || s) {
@@ -4735,10 +4729,10 @@ function startFps(net) {
             self.vy = JUMP_V; self.grounded = false;
             if (!self.silentWalk) tone(220, 0.05, "sine", 0.035);
         }
-        if (admFly) { self.vy = (keys.Space ? 5.5 : 0) - ((keys.ControlLeft || keys.ControlRight) ? 5.5 : 0); } else self.vy -= GRAV * dt;
+        self.vy -= GRAV * dt;
 
                 // Eğer zıplarken duvar köşesine sıkışıldıysa, duvardan 2 cm dışarı it (sıkışma önleyici)
-        if (!admNoclip && mapMeshes.length > 0 && collides(self.x, self.z, self.py, self.crouch)) {
+        if (mapMeshes.length > 0 && collides(self.x, self.z, self.py, self.crouch)) {
             for (let di = 0; di < _colDirs.length; di++) {
                 _rayO.set(self.x, self.py + 0.9, self.z);
                 _rayD.set(_colDirs[di][0], 0, _colDirs[di][1]);
@@ -4752,12 +4746,22 @@ function startFps(net) {
             }
         }
         const nx = self.x + self.vx * dt, nz = self.z + self.vz * dt;
-        if (admNoclip || !collides(nx, self.z, self.py, self.crouch)) self.x = nx; else self.vx = 0;
-        if (admNoclip || !collides(self.x, nz, self.py, self.crouch)) self.z = nz; else self.vz = 0;
+        if (!collides(nx, self.z, self.py, self.crouch)) self.x = nx; else self.vx = 0;
+        if (!collides(self.x, nz, self.py, self.crouch)) self.z = nz; else self.vz = 0;
 
+        const prevVy = self.vy, wasGr = self.grounded;
         self.py += self.vy * dt;
-        const sup = admFly ? -9999 : supportY(self.x, self.z, self.py);
-        if (self.py <= sup) { self.py = sup; self.vy = 0; self.grounded = true; } else self.grounded = false;
+        const sup = supportY(self.x, self.z, self.py);
+        if (self.py <= sup) {
+            if (!wasGr && prevVy < -3.2) {
+                const imp = clamp((-prevVy - 3.2) / 9.0, 0.15, 1.0);
+                self.landDip = Math.max(self.landDip || 0, imp * 0.14);
+                vmDrop = Math.max(vmDrop, imp * 0.08);
+                noiseBurst(0.06, 0.09 * imp, 380);
+            }
+            self.py = sup; self.vy = 0; self.grounded = true;
+        } else self.grounded = false;
+        self.landDip = Math.max(0, (self.landDip || 0) - dt * 0.55);
 
         const hsp = Math.hypot(self.vx, self.vz);
         self.moving = hsp > 0.35;
@@ -4883,14 +4887,9 @@ function startFps(net) {
                     };
                     aimList(vb.rArms,  vb.rFores, 0.28, 1.08 + bob, -0.08);
                     aimList(vb.rFores, vb.rHands, isKn ? 0.22 : 0.14, 1.23 + bob, isKn ? -0.32 : -0.28);
-                    if (isKn) {
-                        // Bıçakta sol kol gövde yanında kalsın; T-pose halinde dışarı uzamasın.
-                        aimList(vb.lArms,  vb.lFores, -0.26, 1.08 + bob, 0.02);
-                        aimList(vb.lFores, vb.lHands, -0.24, 0.98 + bob, -0.02);
-                    } else {
-                        // Destek eli tüfekte ön kundağa, tabancada kabza yakınına oturur.
+                    if (!isKn) {
                         aimList(vb.lArms,  vb.lFores, -0.22, 1.06 + bob, -0.14);
-                        aimList(vb.lFores, vb.lHands, isPis ? 0.12 : -0.10, 1.20 + bob, isPis ? -0.30 : -0.48);
+                        aimList(vb.lFores, vb.lHands, isPis ? 0.12 : 0.13, 1.23 + bob, isPis ? -0.30 : -0.44);
                     }
                 } else if (ch.mixer) {
                     const animName = o.spd > 3.2 ? "Run" : (o.spd > 0.45 ? "Walk" : "Idle");
@@ -4927,15 +4926,10 @@ function startFps(net) {
                         // Sağ kol: dirsek hafif aşağı-sağa, sağ el tam silah kabzasına
                         aimB(ab.rArm,  ab.rFore, 0.28, 1.08 + bob, -0.08);
                         aimB(ab.rFore, ab.rHand, isKn ? 0.22 : 0.14, 1.21 + bob, isKn ? -0.32 : -0.28);
-                        // Sol kol: bıçakta gövde yanında, diğer silahlarda destek elinde.
-                        if (ab.lArm && ab.lFore && ab.lHand) {
-                            if (isKn) {
-                                aimB(ab.lArm,  ab.lFore, -0.26, 1.08 + bob, 0.02);
-                                aimB(ab.lFore, ab.lHand, -0.24, 0.98 + bob, -0.02);
-                            } else {
-                                aimB(ab.lArm,  ab.lFore, -0.22, 1.06 + bob, -0.14);
-                                aimB(ab.lFore, ab.lHand, isPis ? 0.12 : -0.10, 1.20 + bob, isPis ? -0.30 : -0.48);
-                            }
+                        // Sol kol: tüfek/tabancada kundağı/eli kavrar, bıçakta doğal animasyonda kalır
+                        if (!isKn && ab.lArm && ab.lFore && ab.lHand) {
+                            aimB(ab.lArm,  ab.lFore, -0.22, 1.06 + bob, -0.14);
+                            aimB(ab.lFore, ab.lHand, isPis ? 0.12 : 0.13, 1.21 + bob, isPis ? -0.30 : -0.44);
                         }
                     }
                 } else {
@@ -4954,6 +4948,11 @@ function startFps(net) {
                         if (dist < 18) noiseBurst(0.03, clamp(1 - dist / 18, 0.05, 0.6) * 0.035, 620);
                     }
                 }
+            } else if (o.fallProg !== undefined && o.fallProg < 1) {
+                o.fallProg = Math.min(1, o.fallProg + dt * 3.4);
+                const ease = o.fallProg * o.fallProg;
+                ch.grp.rotation.x = -ease * (Math.PI / 2);
+                ch.grp.position.y = (o.fallStartY !== undefined ? o.fallStartY : o.py) + ease * 0.28;
             }
         }
     }
@@ -4962,7 +4961,7 @@ function startFps(net) {
     function updateCamera() {
         const bobY = Math.sin(self.bobT) * 0.024 * self.bobAmp;
         const bobX = Math.cos(self.bobT * 0.5) * 0.015 * self.bobAmp;
-        let cx = self.x, cy = self.py + self.eyeCur + bobY, cz = self.z;
+        let cx = self.x, cy = self.py + self.eyeCur + bobY - (self.landDip || 0), cz = self.z;
         let ya = self.yaw + self.recY, pi = self.pitch + self.recP;
         let activeSpecId = null;
         if (!self.alive) {
@@ -5108,6 +5107,17 @@ function startFps(net) {
                         }
                     }
                 } else {
+                    // Atış geri tepmesinde sağ el ve kabza birlikte geriye/yukarı darbe alır
+                    if (self.kick > 0.01) {
+                        rHand.handGrp.position.z += self.kick * 0.008;
+                        rHand.handGrp.rotation.x += self.kick * 0.035;
+                    }
+                    // Reload sırasında sağ el silahı yan yatırıp şarjör yuvasını sunar
+                    if (rlProg > 0) {
+                        const rTilt = Math.sin(rlProg * Math.PI);
+                        rHand.handGrp.rotation.z += rTilt * 0.14;
+                        rHand.handGrp.rotation.x += rTilt * 0.08;
+                    }
                     // AWP atış sonrası sürgü çekme (bolt-action) animasyonu!
                     if (w.id === "awp" && vmCurSpec.boltPos) {
                         const sinceShot = (performance.now() - self.lastShotAt) / 1000;
@@ -5373,23 +5383,6 @@ function startFps(net) {
 
     return {
         onCountdown: () => {},
-        onAdminMessage(msg) {
-            if (msg.type === "admin_auth_result") {
-                if (!msg.ok) { toast(msg.message || "Admin girişi reddedildi."); return; }
-                admToken = msg.token;
-                admOn = true;
-                admLoadAudit(msg.entries || []);
-                admRecord("Yönetici paneli açıldı");
-                admOpenPanel();
-            } else if (msg.type === "admin_audit") {
-                admLoadAudit(msg.entries || []);
-            } else if (msg.type === "admin_result" && msg.op === "kick") {
-                toast("Oyuncu odadan çıkarıldı.");
-            } else if (msg.type === "admin_result" && msg.op === "map_select" && net.isHost()) {
-                hostVotes.clear(); voteN = 0; voteCounts = FPS_MAPS.map(() => 0);
-                S.phase = "vote"; S.timeLeft = VOTE_TIME; S.mapId = -1; commit();
-            }
-        },
         onRelay(from, d) {
             switch (d.k) {
                 case "p": {
@@ -5413,14 +5406,7 @@ function startFps(net) {
                     break;
                 case "V":
                     voteCounts = d.c || voteCounts; voteN = d.n || 0;
-                    if (!fpsVoteModal || fpsVoteModal.style.display === "none") showVoteModal();
-                    else renderVoteModal();
-                    break;
-                case "admMapSelect":
-                    if (net.isHost()) {
-                        hostVotes.clear(); voteN = 0; voteCounts = FPS_MAPS.map(() => 0);
-                        S.phase = "vote"; S.timeLeft = VOTE_TIME; S.mapId = -1; commit();
-                    }
+                    if (fpsVoteModal && fpsVoteModal.style.display !== "none") renderVoteModal();
                     break;
                 case "vote": hostAddVote(from, d.m); break;
                 case "png":
@@ -5440,6 +5426,10 @@ function startFps(net) {
                     if (dist > 1.2) {
                         sfxShot(d.wi || 0, clamp(1 - dist / 34, 0.06, 0.65));
                         remoteFlash(new THREE.Vector3(d.x, d.y, d.z));
+                        if (dist < 10 && teamOf[from] !== myTeam && self.alive) {
+                            flashSuppression();
+                            self.camShake = Math.min(1.0, (self.camShake || 0) + 0.16);
+                        }
                     }
                     break;
                 }
@@ -5487,7 +5477,6 @@ function startFps(net) {
                 if (o.geometry) o.geometry.dispose();
                 if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); });
             });
-            Object.values(surfaceDetailMaps).forEach((tex) => tex.dispose());
             renderer.dispose();
             if (fpsVoteModal) { fpsVoteModal.remove(); fpsVoteModal = null; }
             if (wMenu) { wMenu.remove(); wMenu = null; }
