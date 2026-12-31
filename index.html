@@ -122,7 +122,34 @@ input:focus { outline: none; border-color: rgba(255, 255, 255, 0.78); box-shadow
 .tcount { float: right; font-size: 12px; background: #0f172a; border-radius: 6px; padding: 2px 8px; color: #e2e8f0; }
 
 /* FPS harita oylaması + cephanenelik + dürbün */
-#fpsVoteModal { position: fixed; inset: 0; background: rgba(2,6,23,0.94); z-index: 99999; display: none; align-items: center; justify-content: center; padding: 20px; }
+#fpsVoteModal { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); z-index: 99999; display: none; align-items: center; justify-content: center; padding: 20px; }
+.routeVoteBox {
+    width: min(940px, 95vw);
+    background: linear-gradient(145deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03));
+    backdrop-filter: blur(28px) saturate(110%);
+    -webkit-backdrop-filter: blur(28px) saturate(110%);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 24px;
+    padding: clamp(20px, 3.5vw, 32px);
+    box-shadow: 0 28px 70px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.35);
+    text-align: center;
+}
+.routeVoteTitle { font-size: clamp(20px, 3vw, 28px); font-weight: 900; color: #ffffff; letter-spacing: 1.5px; margin-bottom: 6px; }
+.routeVoteSub { font-size: 13px; color: #a1a1aa; margin-bottom: 18px; }
+.routeGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.routeCard {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 16px; padding: 12px; text-align: center; cursor: pointer; transition: 0.18s;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);
+}
+.routeCard:hover { border-color: rgba(255,255,255,0.65); background: rgba(255,255,255,0.10); transform: translateY(-2px); }
+.routeCard.voted { border-color: #ffffff; background: rgba(255,255,255,0.16); box-shadow: 0 0 0 3px rgba(255,255,255,0.20), inset 0 1px 0 rgba(255,255,255,0.45); }
+.routeCard .mapThumb { width: 100%; height: 86px; border-radius: 10px; overflow: hidden; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.12); background: #09090b; }
+.routeCard .mapThumb svg { width: 100%; height: 100%; display: block; }
+.routeCard h3 { font-size: 14px; color: #ffffff; margin: 0 0 8px 0; font-weight: 800; }
+.routeVotesTag { font-size: 11px; font-weight: 800; background: rgba(0,0,0,0.55); padding: 4px 10px; border-radius: 999px; display: inline-block; border: 1px solid rgba(255,255,255,0.22); color: #ffffff; }
+.routeStatus { font-size: 13px; color: #e4e4e7; font-weight: 700; margin-top: 8px; }
 #wMenu { position: fixed; inset: 0; background: rgba(2,6,23,0.92); z-index: 99998; display: none; align-items: center; justify-content: center; padding: 20px; }
 .wBox { width: min(980px, 95vw); background: rgba(11, 20, 30, 0.94); border: 1px solid rgba(255,255,255,0.12); border-top: 3px solid #ff4655; border-radius: 4px; padding: clamp(16px,3vw,28px); box-shadow: 0 28px 70px rgba(0,0,0,0.88); text-align: left; backdrop-filter: blur(8px); }
 .valHead { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 12px; margin-bottom: 16px; }
@@ -302,9 +329,9 @@ input:focus { outline: none; border-color: rgba(255, 255, 255, 0.78); box-shadow
 #fpsConsole input { flex: 1; border: none; background: transparent; color: #f8fafc; font-family: inherit; font-size: 13px; text-align: left; padding: 10px 12px 10px 2px; }
 #fpsConsole input:focus { outline: none; }
 .modePickGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
-.modePickCard { background: #0f172a; border: 2px solid #334155; border-radius: 10px; padding: 12px 14px; cursor: pointer; text-align: left; transition: 0.18s; }
-.modePickCard:hover { border-color: #38bdf8; }
-.modePickCard.on { border-color: #facc15; background: rgba(250,204,21,0.10); box-shadow: 0 0 0 2px rgba(250,204,21,0.22); }
+.modePickCard { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.16); border-radius: 14px; padding: 12px 14px; cursor: pointer; text-align: left; transition: 0.18s; }
+.modePickCard:hover { border-color: rgba(255,255,255,0.55); background: rgba(255,255,255,0.09); }
+.modePickCard.on { border-color: #ffffff; background: rgba(255,255,255,0.15); box-shadow: 0 0 0 2px rgba(255,255,255,0.22); }
 .modePickCard h4 { font-size: 14px; color: #f8fafc; margin-bottom: 3px; }
 .modePickCard small { font-size: 11px; color: #94a3b8; display: block; line-height: 1.35; }
 .knifePickRow { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 6px; }
@@ -3431,34 +3458,45 @@ function startFps(net) {
         fpsVoteModal.style.display = "flex";
     }
     function hideVoteModal() { if (fpsVoteModal) fpsVoteModal.style.display = "none"; }
+    const MAP_THUMB_SVGS = [
+        // 0: Dust 2 (sandstone arches, sun, wooden crates)
+        '<svg viewBox="0 0 220 110" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="d2s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b6e9c"/><stop offset="100%" stop-color="#b7cfe2"/></linearGradient></defs><rect width="220" height="72" fill="url(#d2s)"/><rect y="72" width="220" height="38" fill="#c29b61"/><rect x="12" y="24" width="64" height="52" fill="#d4b078"/><path d="M28 76V46A16 16 0 0 1 60 46V76Z" fill="#4a311c"/><rect x="88" y="34" width="120" height="42" fill="#c8a26a"/><rect x="148" y="54" width="24" height="22" fill="#8b5a2b" stroke="#5c3818" stroke-width="2"/><rect x="174" y="60" width="18" height="16" fill="#9c6b3b" stroke="#5c3818" stroke-width="2"/><circle cx="182" cy="18" r="9" fill="#fff3cf"/></svg>',
+        // 1: Ascent (Venetian courtyard, archway, tower)
+        '<svg viewBox="0 0 220 110" xmlns="http://www.w3.org/2000/svg"><rect width="220" height="72" fill="#5b8db8"/><rect y="72" width="220" height="38" fill="#7c756c"/><rect x="14" y="18" width="46" height="58" fill="#b8a58e"/><polygon points="14,18 37,6 60,18" fill="#8c3b32"/><rect x="82" y="32" width="68" height="44" fill="#c9b8a1"/><path d="M104 76V52A12 12 0 0 1 128 52V76Z" fill="#2c3540"/><rect x="166" y="42" width="40" height="34" fill="#a89782"/><rect x="70" y="58" width="16" height="18" fill="#3a6b4c"/></svg>',
+        // 2: Liman Deposu (cargo containers & harbor)
+        '<svg viewBox="0 0 220 110" xmlns="http://www.w3.org/2000/svg"><rect width="220" height="70" fill="#466988"/><rect y="70" width="220" height="40" fill="#475569"/><rect x="16" y="42" width="54" height="30" fill="#1d4ed8"/><rect x="22" y="46" width="42" height="22" fill="none" stroke="#93c5fd" stroke-width="1.5"/><rect x="84" y="38" width="60" height="34" fill="#b91c1c"/><rect x="84" y="18" width="46" height="20" fill="#0f766e"/><rect x="158" y="46" width="46" height="26" fill="#ca8a04"/><line x1="0" y1="20" x2="220" y2="20" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 4"/></svg>',
+        // 3: Demo Arena (FBX)
+        '<svg viewBox="0 0 220 110" xmlns="http://www.w3.org/2000/svg"><rect width="220" height="70" fill="#7aa9cf"/><rect y="70" width="220" height="40" fill="#d6cbb8"/><rect x="20" y="36" width="44" height="36" fill="#e5d7c1"/><rect x="84" y="28" width="52" height="44" fill="#c79b76"/><rect x="156" y="42" width="44" height="30" fill="#d9cbb6"/><rect x="102" y="54" width="18" height="18" fill="#52827c"/></svg>',
+        // 4: TPS Arena (FBX)
+        '<svg viewBox="0 0 220 110" xmlns="http://www.w3.org/2000/svg"><rect width="220" height="72" fill="#89bce2"/><rect y="72" width="220" height="38" fill="#cbd5e1"/><rect x="24" y="22" width="26" height="54" fill="#d4c79e"/><rect x="170" y="22" width="26" height="54" fill="#d4c79e"/><rect x="50" y="36" width="120" height="40" fill="#e3d8b4"/><rect x="94" y="50" width="32" height="26" fill="#475569"/><rect x="64" y="54" width="18" height="22" fill="#8b5a2b"/></svg>',
+    ];
     function renderVoteModal() {
         if (!fpsVoteModal) return;
         const total = (net.state() && net.state().players) ? net.state().players.length : 1;
         const isH = net.isHost();
         fpsVoteModal.innerHTML = `
             <div class="routeVoteBox">
-                <div class="routeVoteTitle">🗺️ MOD &amp; HARİTA SEÇİMİ</div>
-                <p class="routeVoteSub">${isH ? "Oyun modunu seç ve haritaya oy ver!" : "Host oyun modunu seçer, harita oylamayla belirlenir."}</p>
+                <div class="routeVoteTitle">MOD &amp; HARİTA SEÇİMİ</div>
+                <p class="routeVoteSub">${isH ? "Oyun modunu seç ve haritaya oy ver" : "Host oyun modunu seçer, harita oylamayla belirlenir"}</p>
                 <div class="modePickGrid">
                     <div class="modePickCard ${S.mode === "comp" ? "on" : ""}" onclick="fpsPickMode('comp')" style="${isH ? "" : "opacity:0.75;cursor:default"}">
                         <h4>🏆 REKABETÇİ</h4>
-                        <small>İlk ${WIN_ROUNDS} raundu alan kazanır • 5 sn hazırlık/cephanelik • Raund başı 1 can</small>
+                        <small>İlk ${WIN_ROUNDS} raund • ${FREEZE_TIME} sn cephanelik</small>
                     </div>
                     <div class="modePickCard ${S.mode === "tdm" ? "on" : ""}" onclick="fpsPickMode('tdm')" style="${isH ? "" : "opacity:0.75;cursor:default"}">
                         <h4>💀 TAKIMLI ÖLÜM KALIM</h4>
-                        <small>İlk ${TDM_GOAL} öldürmeye ulaşan kazanır • 2.5 sn anında doğma • [B] her an açık</small>
+                        <small>İlk ${TDM_GOAL} skor • Anında doğma</small>
                     </div>
                 </div>
-                <div class="routeGrid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+                <div class="routeGrid">
                     ${FPS_MAPS.map((m, i) => `
                     <div class="routeCard ${myVote === i ? "voted" : ""}" onclick="fpsCastVote(${i})">
-                        <h3>${m.icon} ${m.name}</h3>
-                        <div class="rMeta">☀️ GÜNDÜZ · TAM 3D</div>
-                        <p>${m.desc}</p>
+                        <div class="mapThumb">${MAP_THUMB_SVGS[i] || ""}</div>
+                        <h3>${m.name}</h3>
                         <span class="routeVotesTag">Oy: ${voteCounts[i] || 0}</span>
                     </div>`).join("")}
                 </div>
-                <div class="routeStatus">Oylama: ${voteN} / ${total} oyuncu oyladı • Mod: ${S.mode === "tdm" ? "Takımlı Ölüm Kalım" : "Rekabetçi"}</div>
+                <div class="routeStatus">Oylama: ${voteN} / ${total} • Mod: ${S.mode === "tdm" ? "Takımlı Ölüm Kalım" : "Rekabetçi"}</div>
             </div>`;
     }
     window.fpsPickMode = function (mode) {
