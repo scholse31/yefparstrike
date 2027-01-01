@@ -50,6 +50,30 @@
             <div class="meta">2-10 kişi • Tam 3D • CS2 / Valorant</div>
             <small>Dust 2, Ascent ve Liman haritaları • Rekabetçi &amp; Takımlı Ölüm Kalım • AK-47, AWP, Karambit/Kelebek/Stiletto.</small>
         </div>
+        <div class="game-card" id="gcAu" data-game="au">
+            <div class="ico">🚀</div>
+            <h3>Among Us</h3>
+            <div class="meta">2-10 kişi • Tam 3D • The Skeld</div>
+            <small>10 görev mini-oyunu • Impostor öldürme, vent, sabotaj • Acil toplantı, rapor ve oylama.</small>
+        </div>
+    </div>
+    <div id="auLobbyPanel" class="hidden" style="margin-top:14px;padding:12px 14px;background:rgba(15,23,42,0.78);border:1px solid rgba(56,189,248,0.35);border-radius:12px;">
+        <div style="font-weight:800;color:#38bdf8;margin-bottom:8px;font-size:13px;">⚙️ Among Us Ayarları (The Skeld)</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;color:#e2e8f0;text-align:left;">
+            <label>Impostor <select id="auCfgImp" onchange="auLobbyCfg('impostors',+this.value)" style="width:100%;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:5px;padding:4px;"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+            <label>Kill Cooldown <select id="auCfgCd" onchange="auLobbyCfg('killCd',+this.value)" style="width:100%;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:5px;padding:4px;"><option value="10">10 sn</option><option value="15">15 sn</option><option value="20" selected>20 sn</option><option value="25">25 sn</option><option value="30">30 sn</option><option value="45">45 sn</option></select></label>
+            <label>Kill Mesafesi <select id="auCfgDist" onchange="auLobbyCfg('killDist',+this.value)" style="width:100%;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:5px;padding:4px;"><option value="3.2">Kısa</option><option value="4.5" selected>Orta</option><option value="6.0">Uzun</option></select></label>
+            <label>Tartışma <select id="auCfgDisc" onchange="auLobbyCfg('discussSec',+this.value)" style="width:100%;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:5px;padding:4px;"><option value="15">15 sn</option><option value="20" selected>20 sn</option><option value="30">30 sn</option><option value="45">45 sn</option><option value="60">60 sn</option></select></label>
+            <label>Oylama <select id="auCfgVote" onchange="auLobbyCfg('voteSec',+this.value)" style="width:100%;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:5px;padding:4px;"><option value="30">30 sn</option><option value="45" selected>45 sn</option><option value="60">60 sn</option><option value="90">90 sn</option><option value="120">120 sn</option></select></label>
+            <label>Acil Toplantı <select id="auCfgMeet" onchange="auLobbyCfg('meetings',+this.value)" style="width:100%;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:5px;padding:4px;"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="5">5</option></select></label>
+            <label>Oyuncu Hızı <select id="auCfgSpd" onchange="auLobbyCfg('speed',+this.value)" style="width:100%;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:5px;padding:4px;"><option value="1">1.0x</option><option value="1.25" selected>1.25x</option><option value="1.5">1.5x</option><option value="2">2.0x</option></select></label>
+            <label>Görev Sayısı <select id="auCfgTask" onchange="auLobbyCfg('taskCount',+this.value)" style="width:100%;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:5px;padding:4px;"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option><option value="8">8</option></select></label>
+            <div style="display:flex;flex-direction:column;gap:4px;padding-top:4px;font-size:11px;">
+                <label><input type="checkbox" id="auCfgConf" checked onchange="auLobbyCfg('confirmEjects',this.checked)"> Eject Doğrula</label>
+                <label><input type="checkbox" id="auCfgVis" checked onchange="auLobbyCfg('visualTasks',this.checked)"> Görsel Görev</label>
+                <label><input type="checkbox" id="auCfgSab" checked onchange="auLobbyCfg('sabotages',this.checked)"> Sabotaj</label>
+            </div>
+        </div>
     </div>
     <div id="fpsPanel" class="hidden">
         <div class="teams">
