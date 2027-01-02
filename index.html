@@ -89,6 +89,24 @@
                     <option value="night">Gece (Night)</option>
                 </select>
             </label>
+            <label>Dorse (Trailer)
+                <select id="trkCfgTrailer">
+                    <option value="curtain">Curtainsider (Tenteli)</option>
+                    <option value="box">Dry-Van Box (Kapalı)</option>
+                    <option value="reefer">Frigo (Soğutuculu)</option>
+                    <option value="flatbed">Flatbed (Açık Yük)</option>
+                    <option value="container">Container (40ft ISO)</option>
+                    <option value="tanker">Tanker (Paslanmaz)</option>
+                </select>
+            </label>
+            <label>Hava Durumu
+                <select id="trkCfgWeather">
+                    <option value="clear">Açık (Clear)</option>
+                    <option value="cloudy">Bulutlu (Cloudy)</option>
+                    <option value="fog">Sisli (Fog)</option>
+                    <option value="rain">Yağmurlu (Rain)</option>
+                </select>
+            </label>
             <label>Boya Rengi
                 <div class="truck-swatches" id="trkCfgSwatches">
                     <button type="button" class="truck-swatch on" data-clr="#b91c1c" title="Crimson" style="background:#b91c1c"></button>
@@ -180,6 +198,7 @@
     </div>
     <div class="hidden" id="truckGame">
         <canvas id="truckCanvas" class="full"></canvas>
+        <canvas id="truckRainCanvas"></canvas>
         <div id="truckLoading">
             <div>🚛 Tır modeli yükleniyor...</div>
             <small id="truckLoadingSub">3D Dağ &amp; Şehir haritası hazırlanıyor</small>
@@ -198,12 +217,14 @@
                 <span class="t-sep"></span>
                 <span id="trkDistCity">Teslimat: -- m</span>
             </div>
+            <div id="truckCamBadge">1 · Kabin İçi</div>
             <canvas id="truckMinimap" width="164" height="164"></canvas>
             <div id="truckControlsHint">
                 <b>W/S</b> Gaz/Fren · <b>A/D</b> Direksiyon<br>
                 <b>E/Q</b> Vites +/− · <b>T</b> Mod · <b>Space</b> El Freni<br>
                 <b>J</b> Retarder · <b>L</b> Far · <b>Z/X/B</b> Sinyal<br>
-                <b>H</b> Korna · <b>C</b> Kamera · <b>Enter</b> Sohbet
+                <b>1–6 / C</b> Kamera · <b>V</b> Merkezle · <b>P</b> Silecek<br>
+                <b>O</b> Kabin Işığı · <b>U</b> Hava · <b>H</b> Korna · <b>R</b> Depo
             </div>
             <div id="truckBanner"></div>
             <div id="truckCluster">
