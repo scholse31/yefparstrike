@@ -50,14 +50,58 @@
             <div class="meta">2-10 kişi • Tam 3D • CS2 / Valorant</div>
             <small>Dust 2, Ascent ve Liman haritaları • Rekabetçi &amp; Takımlı Ölüm Kalım • AK-47, AWP, Karambit/Kelebek/Stiletto.</small>
         </div>
-        <div class="game-card" id="gcAu" data-game="au">
+        <div class="game-card" id="gcTruck" data-game="truck">
+            <div class="ico">🚛</div>
+            <h3>Tır Simülasyonu</h3>
+            <div class="meta">2-10 kişi • Tam 3D • EURO / HEAVY</div>
+            <small>ETS2 Dağ &amp; Şehir · 3D Çok Oyunculu · Otomatik, Yarı Manuel ve Tam Manuel vites, 2 gerçekçi tır modeli.</small>
+        </div>
+        <div class="game-card hidden" id="gcAu" data-game="au" style="display:none" aria-hidden="true">
             <div class="ico">🚀</div>
             <h3>Among Us</h3>
             <div class="meta">2-10 kişi • Tam 3D • The Skeld</div>
             <small>10 görev mini-oyunu • Impostor öldürme, vent, sabotaj • Acil toplantı, rapor ve oylama.</small>
         </div>
     </div>
-    <div id="auLobbyPanel" class="hidden" style="margin-top:14px;padding:12px 14px;background:rgba(15,23,42,0.78);border:1px solid rgba(56,189,248,0.35);border-radius:12px;">
+    <div id="truckLobbyPanel" class="truck-lobby-panel hidden">
+        <div class="truck-lobby-hdr">
+            <span>🚛 Tır Simülasyonu Ayarları (Dağ Geçidi → Şehir)</span>
+            <span style="font-size:11px;color:#94a3b8">EURO / HEAVY</span>
+        </div>
+        <div class="truck-cfg-grid">
+            <label>Tır Modeli
+                <select id="trkCfgModel">
+                    <option value="euro_cargo">Euro Cargo Semi (4x2+Trailer)</option>
+                    <option value="heavy_semi">Heavy 6x6 Long-Nose</option>
+                </select>
+            </label>
+            <label>Varsayılan Vites Modu
+                <select id="trkCfgTrans">
+                    <option value="auto">Otomatik (AUTO)</option>
+                    <option value="semi">Yarı Manuel (SEMI)</option>
+                    <option value="manual">Tam Manuel (MANUAL)</option>
+                </select>
+            </label>
+            <label>Günün Saati
+                <select id="trkCfgTime">
+                    <option value="day">Gündüz (Day)</option>
+                    <option value="sunset">Günbatımı (Sunset)</option>
+                    <option value="night">Gece (Night)</option>
+                </select>
+            </label>
+            <label>Boya Rengi
+                <div class="truck-swatches" id="trkCfgSwatches">
+                    <button type="button" class="truck-swatch on" data-clr="#b91c1c" title="Crimson" style="background:#b91c1c"></button>
+                    <button type="button" class="truck-swatch" data-clr="#1d4ed8" title="Royal Blue" style="background:#1d4ed8"></button>
+                    <button type="button" class="truck-swatch" data-clr="#d97706" title="Amber" style="background:#d97706"></button>
+                    <button type="button" class="truck-swatch" data-clr="#15803d" title="Emerald" style="background:#15803d"></button>
+                    <button type="button" class="truck-swatch" data-clr="#e5e7eb" title="White" style="background:#e5e7eb"></button>
+                    <button type="button" class="truck-swatch" data-clr="#374151" title="Graphite" style="background:#374151"></button>
+                </div>
+            </label>
+        </div>
+    </div>
+    <div id="auLobbyPanel" class="hidden" style="display:none" aria-hidden="true">
         <div style="font-weight:800;color:#38bdf8;margin-bottom:8px;font-size:13px;">⚙️ Among Us Ayarları (The Skeld)</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;color:#e2e8f0;text-align:left;">
             <label>Impostor <select id="auCfgImp" onchange="auLobbyCfg('impostors',+this.value)" style="width:100%;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:5px;padding:4px;"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
@@ -133,6 +177,72 @@
         <div id="fSlots"></div>
         <div id="fHp" class="pill"><span id="fHpText">100</span><div id="fHpBar"><div></div></div></div>
         <div id="fAmmo" class="pill"><b id="fAmmoText">30</b><small id="fWeaponText">Tüfek</small></div>
+    </div>
+    <div class="hidden" id="truckGame">
+        <canvas id="truckCanvas" class="full"></canvas>
+        <div id="truckLoading">
+            <div>🚛 Tır modeli yükleniyor...</div>
+            <small id="truckLoadingSub">3D Dağ &amp; Şehir haritası hazırlanıyor</small>
+        </div>
+        <div id="truckLabels"></div>
+        <div id="truckHud">
+            <button id="truckMenuBtn" title="Menü (Esc)">☰</button>
+            <div id="truckTopBar">
+                <span class="t-zone" id="trkZone">Dağ Üssü &amp; Depo</span>
+                <span class="t-sep"></span>
+                <span id="trkAlt">Rakım: 4 m</span>
+                <span class="t-sep"></span>
+                <span id="trkGrade">Eğim: 0.0%</span>
+                <span class="t-sep"></span>
+                <span id="trkDistSummit">Zirve: -- m</span>
+                <span class="t-sep"></span>
+                <span id="trkDistCity">Teslimat: -- m</span>
+            </div>
+            <canvas id="truckMinimap" width="164" height="164"></canvas>
+            <div id="truckControlsHint">
+                <b>W/S</b> Gaz/Fren · <b>A/D</b> Direksiyon<br>
+                <b>E/Q</b> Vites +/− · <b>T</b> Mod · <b>Space</b> El Freni<br>
+                <b>J</b> Retarder · <b>L</b> Far · <b>Z/X/B</b> Sinyal<br>
+                <b>H</b> Korna · <b>C</b> Kamera · <b>Enter</b> Sohbet
+            </div>
+            <div id="truckBanner"></div>
+            <div id="truckCluster">
+                <div class="trk-spd-row">
+                    <div><span class="trk-spd" id="trkSpd">0</span><small>km/h</small></div>
+                    <div class="trk-gear-box" id="trkGear">1</div>
+                </div>
+                <div class="trk-rpm-wrap">
+                    <div class="trk-rpm-meta"><span>DEVİR (RPM)</span><span id="trkRpmVal">650 RPM</span></div>
+                    <div class="trk-rpm-bar"><div class="trk-rpm-fill" id="trkRpmFill"></div></div>
+                </div>
+                <div class="trk-mode-pills">
+                    <button type="button" class="trk-mode-pill on" data-tmode="auto">AUTO</button>
+                    <button type="button" class="trk-mode-pill" data-tmode="semi">SEMI</button>
+                    <button type="button" class="trk-mode-pill" data-tmode="manual">MANUAL</button>
+                </div>
+                <div class="trk-inds">
+                    <span class="trk-ind" id="trkIndLight">FAR</span>
+                    <span class="trk-ind" id="trkIndBlinkL">◀</span>
+                    <span class="trk-ind" id="trkIndBlinkR">▶</span>
+                    <span class="trk-ind" id="trkIndBrake">EL FRENİ</span>
+                    <span class="trk-ind" id="trkIndRet">RET</span>
+                </div>
+            </div>
+            <div id="truckMobile">
+                <div class="trk-mob-left">
+                    <button type="button" class="trk-mob-btn" id="trkMobL">◀</button>
+                    <button type="button" class="trk-mob-btn" id="trkMobR">▶</button>
+                </div>
+                <div class="trk-mob-right">
+                    <button type="button" class="trk-mob-btn" id="trkMobGas">GAZ</button>
+                    <button type="button" class="trk-mob-btn" id="trkMobBrk">FREN</button>
+                    <button type="button" class="trk-mob-btn" id="trkMobCam">CAM</button>
+                    <button type="button" class="trk-mob-btn" id="trkMobUp">V+</button>
+                    <button type="button" class="trk-mob-btn" id="trkMobDn">V−</button>
+                    <button type="button" class="trk-mob-btn" id="trkMobHorn">📣</button>
+                </div>
+            </div>
+        </div>
     </div>
     <div class="overlay hidden" id="endScreen">
         <h2 id="endTitle"></h2>
